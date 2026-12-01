@@ -10,6 +10,7 @@
   `[browser.not_attached]`, use Playwright.
 - The `playwright` MCP server runs a headless Chromium on every host, for local
   pages without the desktop app: screenshots, window sizes, light and dark color
-  schemes, and videos. Give screenshots an absolute `filename` or none; a
-  relative one lands in the repository. Camofox is for the public web; it blocks
-  localhost and private addresses except `https://*.wave.exposed`.
+  schemes, and videos. Leave out `filename`: screenshots and videos land in
+  `/tmp/playwright-mcp`, and a named file must stay inside the working
+  directory. Camofox is for the public web; it blocks localhost and private
+  addresses except `https://*.wave.exposed`.
