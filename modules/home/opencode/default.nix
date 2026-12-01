@@ -25,6 +25,8 @@ let
       transport = "http";
     };
   };
+  cfg = config.programs.agents.opencode;
+  opencode = gatewayPackage cfg.package "opencode";
   cliConfig = lib.importJSON ./config/cli.json;
   mcpServers =
     lib.mapAttrs (_: command: {
@@ -61,33 +63,72 @@ let
 in
 
 {
-  home.packages = [
-    (gatewayPackage pkgs.opencode "opencode")
-    pkgs.opencode-rescue
-    pkgs.camofox-browser-cli
-  ];
-
-  programs.zsh.generatedCompletions.opencode = "${pkgs.opencode}/bin/opencode --completions zsh";
-
-  xdg.configFile = {
-    # Safety Net requires interactive policy apply; keep the active policy user-owned.
-    "cc-safety-net/policy-proposal.json".source = ./config/safety-net-policy.json;
-    "opencode/commands" = {
-      source = ./config/commands;
-      force = true;
-      recursive = true;
+  options.programs.agents.opencode = {
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.opencode;
+      description = "The opencode build behind the `opencode` command and the local server.";
     };
-    "opencode/opencode.jsonc" = {
-      text = lib.removeSuffix "}\n" (builtins.readFile ./config/opencode.jsonc) + ''
-        "providers": ${builtins.toJSON providers},
-        "mcp": ${builtins.toJSON { servers = mcpServers; }}
-        }
-      '';
-      force = true;
+    # The CLI and the desktop find the server through its registration in ~/.local/state/opencode; a
+    # client of another version replaces it, so the unit runs the same build as the `opencode` command.
+    server.enable = lib.mkEnableOption "the local opencode server (`opencode serve --service`) as a user service";
+  };
+
+  config = {
+    home.packages = [
+      opencode
+      pkgs.opencode-rescue
+      pkgs.camofox-browser-cli
+    ];
+
+    programs.zsh.generatedCompletions.opencode = "${cfg.package}/bin/opencode --completions zsh";
+
+    xdg.configFile = {
+      # Safety Net requires interactive policy apply; keep the active policy user-owned.
+      "cc-safety-net/policy-proposal.json".source = ./config/safety-net-policy.json;
+      "opencode/commands" = {
+        source = ./config/commands;
+        force = true;
+        recursive = true;
+      };
+      "opencode/opencode.jsonc" = {
+        text = lib.removeSuffix "}\n" (builtins.readFile ./config/opencode.jsonc) + ''
+          "providers": ${builtins.toJSON providers},
+          "mcp": ${builtins.toJSON { servers = mcpServers; }}
+          }
+        '';
+        force = true;
+      };
+      "opencode/cli.json" = {
+        text = builtins.toJSON cliConfig;
+        force = true;
+      };
     };
-    "opencode/cli.json" = {
-      text = builtins.toJSON cliConfig;
-      force = true;
+
+    systemd.user.services.opencode = lib.mkIf cfg.server.enable {
+      Unit = {
+        Description = "opencode server";
+        After = [ "network-online.target" ];
+        Wants = [ "network-online.target" ];
+      };
+      Service = {
+        # Port and password come from ~/.config/opencode/service.json; the CLI writes the password there once.
+        ExecStart = "${lib.getExe opencode} serve --service";
+        # Agent shells keep this PATH, so it leads with the setuid wrappers (sudo, newuidmap).
+        Environment = [
+          "PATH=/run/wrappers/bin:${config.home.profileDirectory}/bin:/run/current-system/sw/bin:/usr/bin:/bin"
+        ];
+        WorkingDirectory = config.home.homeDirectory;
+        # `serve --service` exits 0 while another registered service holds the port (such as one a CLI
+        # started while this unit restarted); restarting anyway takes over once that one ends. The
+        # gateway key is read at start: after rotating it, restart the unit.
+        Restart = "always";
+        RestartSec = 10;
+        KillMode = "mixed";
+        TimeoutStopSec = 30;
+        UMask = "0077";
+      };
+      Install.WantedBy = [ "default.target" ];
     };
   };
 }

@@ -32,6 +32,12 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak?ref=v0.8.0";
 
+    # Private, so fetched over SSH with the caller's key; Nix fetches it only for hosts that use it.
+    opencode-av = {
+      url = "git+ssh://git@github.com/Alergeek-Ventures/opencode?ref=ocfork/workspace-api&shallow=1";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     claude-code = {
       url = "github:sadjow/claude-code-nix/v2.1.326";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -120,6 +126,9 @@
             context = final.slack-mirror-context;
           };
           opencode = final.callPackage ./packages/opencode-darwin.nix { };
+          opencode-av = inputs.opencode-av.packages.${final.stdenv.hostPlatform.system}.opencode;
+          opencode-av-desktop =
+            inputs.opencode-av.packages.${final.stdenv.hostPlatform.system}.opencode-desktop;
           opencode-rescue = final.callPackage ./packages/opencode-rescue.nix { };
           kanagawa-gtk-theme = final.callPackage ./packages/kanagawa-gtk-theme.nix { };
           openclaw-sandbox-machine-check =
