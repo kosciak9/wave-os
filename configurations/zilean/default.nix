@@ -59,6 +59,7 @@
         allowedTCPPorts = [
           22
           8443
+          14096
           22000
         ];
         allowedUDPPorts = [ 22000 ];
@@ -226,6 +227,23 @@
           }
           respond 404
         }
+      }
+
+      # The opencode server (Home Manager unit `opencode`, on the default port of its channel), for
+      # the desktop and mobile apps. It asks for its own password; Caddy adds TLS and keeps it to
+      # the tailnet.
+      https://zilean.wave.exposed:14096, https://opencode.zilean.wave.exposed {
+        tls {
+          dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+          resolvers 1.1.1.1
+        }
+        @outside not remote_ip 127.0.0.1 ::1 100.64.0.0/10 fd7a:115c:a1e0::/48
+        respond @outside 403
+        # Cookies ignore ports: a session cookie set here would reach this name's other sites,
+        # such as Alfred's VNC on :6080. The apps send the password with every request instead.
+        @shared host zilean.wave.exposed
+        header @shared -Set-Cookie
+        reverse_proxy 127.0.0.1:49374
       }
     '';
     resolved.enable = true;

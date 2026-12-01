@@ -39,7 +39,14 @@
   programs = {
     home-manager.enable = true;
     password-store.enable = true;
-    agents.cua.enable = false;
+    agents = {
+      cua.enable = false;
+      # Beside T3 until the move to opencode is done; reached at zilean.wave.exposed:14096.
+      opencode = {
+        package = pkgs.opencode-av;
+        server.enable = true;
+      };
+    };
   };
 
   xdg.enable = true;

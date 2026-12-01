@@ -101,6 +101,8 @@ in
           message = "wave.autoDeploy.nodes requires wave.deployer.enable";
         }
       ];
+      programs.ssh.knownHosts."github.com".publicKey =
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
       systemd = {
         tmpfiles.rules = [ "f ${tokenFile} 0600 root root - -" ];
         services.wave-autodeploy = {
@@ -109,6 +111,9 @@ in
           after = [ "network-online.target" ];
           # The service activates this host itself; a restart would cut the switch short.
           restartIfChanged = false;
+          # Nix fetches the private flake input opencode-av over SSH, with a read-only deploy key
+          # made on this host (ssh-keygen -f ~/.ssh/github-read) and registered on that repository.
+          environment.GIT_SSH_COMMAND = "ssh -i ${config.users.users.kosciak.home}/.ssh/github-read -o IdentitiesOnly=yes";
           serviceConfig = {
             Type = "oneshot";
             User = "kosciak";
