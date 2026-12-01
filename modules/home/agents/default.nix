@@ -88,8 +88,8 @@ in
     ];
 
     mcpGatewayServers = [
-      "sentry"
-      "posthog"
+      "sentry-coordinator"
+      "posthog-coordinator"
       "firmowid-anonymized"
       "tcg-cheap-prod"
       "context7"
