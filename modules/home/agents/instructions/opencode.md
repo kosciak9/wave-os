@@ -3,7 +3,6 @@
 - Delegate with the `subagent` tool and set `model` from the routing table, with
   the effort as its variant, such as `cliproxy/gpt-6-astra#high`. It runs in the
   background and wakes you with its result, so end your turn instead of waiting.
-- After a capacity failure, stop the refused child with `session_interrupt`.
 - Give independent writers their own worktree: create it
   (`wt switch --create <branch>`) and put its path in the brief.
 - Start a `thread` only when the user asks for a new thread.
