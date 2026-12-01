@@ -1,13 +1,17 @@
-# Agent instructions and skills for AV sandboxes (as `dev`) and their coordinator (as
-# `coordinator`) on Ubuntu with multi-user Nix. The coordinator activates this for whichever
-# user runs it, so the identity comes from the environment (evaluate with --impure).
-# It owns opencode.json(c) and the Git identity there, and has no user session.
+# Agent instructions, skills and the personal opencode settings for AV sandboxes (as `dev`)
+# and their coordinator (as `coordinator`) on Ubuntu with multi-user Nix. The coordinator
+# activates this for whichever user runs it, so the identity comes from the environment
+# (evaluate with --impure). AV owns the other half of the opencode settings (opencode.json:
+# CLIProxy and the config panel's MCP servers) and the Git identity there, and there is no
+# user session.
 { pkgs, ... }:
 let
   earshot = pkgs.callPackage ../../packages/earshot.nix { };
   earshotSkills = pkgs.callPackage ../../packages/earshot-skills.nix { inherit earshot; };
 in
 {
+  imports = [ ../../modules/home/opencode/settings.nix ];
+
   home = {
     username = builtins.getEnv "USER";
     homeDirectory = builtins.getEnv "HOME";
