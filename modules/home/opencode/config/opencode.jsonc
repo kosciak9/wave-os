@@ -4,7 +4,7 @@
   // weekly window to the sessions that ask for Sol.
   "model": "cliproxy/morph/kimik31",
   "default_agent": "⩀",
-  // Hide the built-in catalog duplicated by tokens @ wave.
+  // Hide the built-in catalog duplicated by CLIProxy.
   "disabled_providers": ["opencode"],
   // Nix owns the binary. Do not let the CLI replace it.
   "update": "disable",

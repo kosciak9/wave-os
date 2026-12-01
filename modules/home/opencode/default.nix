@@ -46,7 +46,7 @@ let
     );
   providers = {
     cliproxy = gatewayProvider // {
-      name = "tokens @ wave";
+      name = "CLIProxy";
       canonical = "openai";
       package = "@opencode/ai/providers/openai/responses";
       # Filled at launch from the gateway; see packages/agent-gateway.nix.
@@ -63,6 +63,8 @@ let
 in
 
 {
+  imports = [ ./settings.nix ];
+
   options.programs.agents.opencode = {
     package = lib.mkOption {
       type = lib.types.package;
@@ -84,19 +86,12 @@ in
     programs.zsh.generatedCompletions.opencode = "${cfg.package}/bin/opencode --completions zsh";
 
     xdg.configFile = {
-      # Safety Net requires interactive policy apply; keep the active policy user-owned.
-      "cc-safety-net/policy-proposal.json".source = ./config/safety-net-policy.json;
-      "opencode/commands" = {
-        source = ./config/commands;
-        force = true;
-        recursive = true;
-      };
-      "opencode/opencode.jsonc" = {
-        text = lib.removeSuffix "}\n" (builtins.readFile ./config/opencode.jsonc) + ''
-          "providers": ${builtins.toJSON providers},
-          "mcp": ${builtins.toJSON { servers = mcpServers; }}
-          }
-        '';
+      # This host's half of the settings; settings.nix writes the personal half over it.
+      "opencode/opencode.json" = {
+        text = builtins.toJSON {
+          inherit providers;
+          mcp.servers = mcpServers;
+        };
         force = true;
       };
       "opencode/cli.json" = {
