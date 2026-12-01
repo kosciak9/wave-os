@@ -8,7 +8,7 @@ let
   servers = config.programs.agents.mcpServers;
   gatewayServers = lib.genAttrs config.programs.agents.mcpGatewayServers (name: {
     name = "gw-${name}";
-    url = "${(import ../../mcp-gateway/settings.nix).baseURL}/${name}/mcp";
+    url = "${config.programs.agents.mcpGatewayURL}/${name}";
   });
   trustedProjects = map (
     path: "${config.home.homeDirectory}/${path}"
@@ -31,10 +31,16 @@ in
       description = "Local stdio MCP servers registered for Claude Code, Codex and OpenCode, as commands.";
     };
 
+    mcpGatewayURL = lib.mkOption {
+      type = lib.types.str;
+      default = "https://kosciak.mcps.alergeek.me/servers";
+      description = "The MCP gate of the AV config panel, which serves the person's MCP servers at <url>/<name> to computers holding one of their device tokens (sops mcp-gateway/api-key).";
+    };
+
     mcpGatewayServers = lib.mkOption {
       type = with lib.types; listOf (strMatching "[a-zA-Z0-9_-]+");
       default = [ ];
-      description = "Gateway server names exposed globally to Claude Code, Codex and OpenCode with a gw- client prefix. Removed entries in writable client configs must be deleted manually.";
+      description = "Names of MCP servers in the AV config panel exposed globally to Claude Code, Codex and OpenCode with a gw- client prefix. Removed entries in writable client configs must be deleted manually.";
     };
 
     codexTrustedProjects = lib.mkOption {
