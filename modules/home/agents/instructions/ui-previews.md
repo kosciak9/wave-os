@@ -5,6 +5,11 @@
   loopback and give the URL that
   `wave dashboard add <project> <branch> --port <port>` prints. Running it again
   is harmless.
-- For local pages, T3's preview tools and headless browser run on every host.
-  Camofox blocks localhost and private addresses except
-  `https://*.wave.exposed`.
+- In OpenCode, the `browser` tools drive the desktop app's preview pane, which
+  the user sees. They work only while the session is open in the desktop app; on
+  `[browser.not_attached]`, use Playwright.
+- The `playwright` MCP server runs a headless Chromium on every host, for local
+  pages without the desktop app: screenshots, window sizes, light and dark color
+  schemes, and videos. Give screenshots an absolute `filename` or none; a
+  relative one lands in the repository. Camofox is for the public web; it blocks
+  localhost and private addresses except `https://*.wave.exposed`.
