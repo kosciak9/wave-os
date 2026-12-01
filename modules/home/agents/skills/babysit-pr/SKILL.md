@@ -3,11 +3,9 @@ name: babysit-pr
 description:
   Takes a pull request through CI and review to a mergeable state. It reads the
   findings, fixes the real ones, rebases onto the base, and keeps the PR
-  current. Use when the user asks to monitor, watch, or babysit a PR. Watching
-  requires T3 Code; everything else works without it.
-when_to_use:
-  "'pilnuj PR-a', 'doprowadź CI do zielonego', 'popraw uwagi z review', after
-  filing a PR."
+  current. Use when the user asks to monitor, watch, or babysit a PR, or after
+  filing one - 'pilnuj PR-a', 'doprowadź CI do zielonego', 'popraw uwagi z
+  review'.
 ---
 
 # Babysit PR
@@ -18,22 +16,31 @@ instructions and the base branch ruleset instead of assuming the defaults below.
 
 ## Watching
 
-Do not poll for what the PR watch reports: checks, comments, reviews, conflicts,
-and removal from a merge queue. It does not report the merge itself or the
-workflow runs after it, so for those wait on one background command that exits
-when they finish.
+Handle the checks, comments, and reviews already on the PR first. Then start the
+watch and end your turn; do not poll what it reports.
 
-- **In T3 Code**: handle the existing checks, comments, and reviews first, then
-  call `watch_pull_request` and end your turn. T3 Code wakes you when a check
-  fails, the required checks pass, someone comments or reviews, or the branch
-  conflicts. A wake is news, not a merge decision: verify the gate yourself.
-- **Without that tool**: do the work that is already visible, then hand the
-  thread back with the current state and what you are waiting for. Do not run a
-  loop that burns the forge's rate limit.
-- **Only the thread that owns the PR watches it.** A delegated child task never
-  calls `watch_pull_request`; the parent owns the PR.
-- **Unwatch when you hand off.** Call `unwatch_pull_request` before you stop for
-  a question or a handoff. Merging or closing ends the watch on its own.
+- **OpenCode on wave-os hosts**: `pr_watch` with the PR's URL. It wakes the
+  session when a check fails, all checks finish, someone else comments or
+  reviews, the branch conflicts, or the PR is merged or closed. Comments from
+  your own account do not wake it. `pr_unwatch` stops it; merging or closing
+  ends it on its own.
+- **T3 Code**: `watch_pull_request`, and `unwatch_pull_request` to stop. It also
+  reports removal from a merge queue, but not the merge.
+- **OpenCode without `pr_watch`**, such as on AV coordinators: create an
+  `automation` that prompts this session every 10 minutes to check the PR, and
+  delete it when the wait is over.
+- **Anywhere else**: do the work that is already visible, then hand back with
+  the current state and what you are waiting for. Do not run a loop that burns
+  the forge's rate limit.
+
+Rules for every watch:
+
+- A wake is news, not a merge decision: verify the gate yourself.
+- For the workflow runs after a merge, wait on one background command that exits
+  when they finish.
+- **Only the session that owns the PR watches it.** A delegated child never
+  starts a watch; the parent owns the PR.
+- **Stop the watch when you hand off** or stop for a question.
 - When an event needs no action, end your turn, including checks still running,
   stale events about older commits, and advisory bot comments with no real
   finding. Never post "still waiting" on the PR.

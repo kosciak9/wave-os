@@ -2,17 +2,15 @@
 name: full-stop
 description:
   Takes an agreed change to a pull request that is ready for the user to merge,
-  without merging it. Use only when the user explicitly asks for it. Requires T3
-  Code.
-when_to_use:
-  "'full stop', 'doprowadź do gotowego PR-a', 'przygotuj do zmergowania, ale nie
-  merguj'."
+  without merging it. Use only when the user explicitly asks for it - 'full
+  stop', 'doprowadź do gotowego PR-a', 'przygotuj do zmergowania, ale nie
+  merguj'. Needs OpenCode or T3 Code.
 ---
 
 # Full Stop
 
 Same work as `full-send`, and stop at the gate. Read
-[full-send](../full-send/SKILL.md) and follow it, including the T3 Code
+[full-send](../full-send/SKILL.md) and follow it, including the PR watch
 requirement and step 0: finish the change, prove it, review it with `sol-loop`,
 file the PR, and babysit it. An explicit "full stop" request is the permission
 for that work and for full-send's testing permission. Its merge permission does
@@ -41,6 +39,6 @@ rollout, and final report with a handoff.
   really is the blocker.
 - **Blocked:** say what prevents readiness, what you tried, and what is needed.
 
-Call `unwatch_pull_request` before the handoff or a question. Report the PR
-link, final head, verdict, proof, reviewer outcome, and remaining risks, and
-state that the PR is open and unmerged.
+Stop the PR watch before the handoff or a question. Report the PR link, final
+head, verdict, proof, reviewer outcome, and remaining risks, and state that the
+PR is open and unmerged.

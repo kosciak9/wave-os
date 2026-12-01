@@ -50,7 +50,8 @@ session ran.
 - Notes can mention private infrastructure: do not copy them into public
   repositories, PRs or issues.
 
-## Update it
+## Do not update it
 
-Edit a note when it is wrong or out of date. To add one, write a new file in the
-same format and add its line to `MEMORY.md`, so Claude Code sees it too.
+The notes are read-only: the owner will delete them once nothing needs them.
+Keep what a project must remember in its repository, where its instructions say,
+and leave these files unchanged.

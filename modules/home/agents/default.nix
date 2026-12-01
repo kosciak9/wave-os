@@ -36,7 +36,7 @@ let
     "execution"
     "delegation"
     "model-routing"
-    "t3"
+    "opencode"
     "ui-changes"
     "ui-previews"
     "evidence"
@@ -57,12 +57,6 @@ in
     ../worktrunk.nix
   ];
 
-  # Repositories whose project MCP servers Codex must load like Claude Code and OpenCode do.
-  programs.agents.codexTrustedProjects = [
-    "Developer/alergeek/firmowid"
-    "Developer/alergeek/tcg-cheap"
-  ];
-
   assertions = lib.mapAttrsToList (
     harness: instructions:
     let
@@ -75,15 +69,34 @@ in
     }
   ) instructions;
 
-  programs.agents.mcpGatewayServers = [
-    "sentry"
-    "posthog"
-    "firmowid-anonymized"
-    "tcg-cheap-prod"
-    "context7"
-    "parallel-search"
-    "openseo"
-  ];
+  programs.agents = {
+    # Repositories whose project MCP servers Codex must load like Claude Code and OpenCode do.
+    codexTrustedProjects = [
+      "Developer/alergeek/firmowid"
+      "Developer/alergeek/tcg-cheap"
+    ];
+
+    # Headless previews of local pages, with the window sizes, color schemes and videos that
+    # camofox and the desktop app's browser lack. Outputs stay out of the repositories.
+    mcpServers.playwright = [
+      (lib.getExe pkgs.playwright-mcp)
+      "--headless"
+      "--caps"
+      "devtools,pdf"
+      "--output-dir"
+      "/tmp/playwright-mcp"
+    ];
+
+    mcpGatewayServers = [
+      "sentry"
+      "posthog"
+      "firmowid-anonymized"
+      "tcg-cheap-prod"
+      "context7"
+      "parallel-search"
+      "openseo"
+    ];
+  };
 
   home.packages = [
     earshot

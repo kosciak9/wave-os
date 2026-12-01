@@ -4,10 +4,8 @@ description:
   Takes an agreed change all the way to a merged pull request without further
   input. It proves the change, reviews it with sol-loop, files the PR, babysits
   it through CI and review, and merges it. Use only when the user explicitly
-  asks for it. Requires T3 Code.
-when_to_use:
-  "'full send', 'doprowadź do końca bez pytania', 'zrób i zmerguj', 'nie
-  będziemy tego pilnować', hands-off delivery of a change to a merged PR."
+  asks for it - 'full send', 'doprowadź do końca bez pytania', 'zrób i zmerguj',
+  'nie będziemy tego pilnować'. Needs OpenCode or T3 Code.
 ---
 
 # Full Send
@@ -18,19 +16,23 @@ not, work normally and stop before merging.
 The user is not watching this thread. They will read the final message long
 after you stop. You own the work from its current state to a merged PR.
 
-This skill works in any repository, but only inside T3 Code. It states the gates
-a PR must pass; you discover each repository's concrete conventions, commands,
-and language in step 0 and follow those instead of any default mentioned here.
+This skill works in any repository, but only where a PR watch wakes you:
+OpenCode or T3 Code. It states the gates a PR must pass; you discover each
+repository's concrete conventions, commands, and language in step 0 and follow
+those instead of any default mentioned here.
 
-## Requires T3 Code
+## Requires a PR watch
 
-This skill depends on T3 Code tools and does not degrade to another harness.
-Before you start, confirm that all of these are available: `link_pull_request`,
-`watch_pull_request`, `unwatch_pull_request`, `orchestrator_capabilities`, and
-`delegate_task` (used by `sol-loop`).
+This skill does not degrade to a harness without one. Before you start, confirm
+that one of these sets is available:
 
-If any of them are missing, stop before editing anything and tell the user in
-one short message that this skill needs T3 Code, naming what is missing. Do not
+- OpenCode: `subagent` (used by `sol-loop`) and `pr_watch`, or `automation`
+  where `pr_watch` is missing (see `babysit-pr`).
+- T3 Code: `link_pull_request`, `watch_pull_request`, `unwatch_pull_request`,
+  `orchestrator_capabilities`, and `delegate_task`.
+
+If neither is complete, stop before editing anything and tell the user in one
+short message that this skill needs a PR watch, naming what is missing. Do not
 substitute a hand-rolled watcher, a polling loop, or a different reviewer, and
 do not run a partial version of this workflow.
 
@@ -96,9 +98,9 @@ hand off instead of overriding them.
    onto the latest default branch first.
 4. **File the PR.** Open a real PR, not a draft. Title and description follow
    the conventions from step 0: lead with the problem the change solves, keep
-   the body short, and say how you proved it. Do not restate the whole diff.
-   Register the PR with `link_pull_request` immediately after creating it. Check
-   the body and attachments for secrets and private details.
+   the body short, and say how you proved it. Do not restate the whole diff. In
+   T3 Code, register the PR with `link_pull_request` right after creating it.
+   Check the body and attachments for secrets and private details.
 5. **Babysit it.** Follow the `babysit-pr` skill: fix real findings and CI
    failures, get proof for each fix before pushing, rebase when the base moves.
 6. **Merge** when the merge gate passes, with the method and branch deletion
@@ -113,8 +115,8 @@ hand off instead of overriding them.
    the proof, the rollout outcome, every decision you made without asking, and
    anything you left out.
 
-Use `watch_pull_request` from `babysit-pr` so an event wakes you, and call
-`unwatch_pull_request` before you hand the thread back.
+Start the watch from `babysit-pr` so an event wakes you, and stop it before you
+hand back.
 
 ## Merge gate
 

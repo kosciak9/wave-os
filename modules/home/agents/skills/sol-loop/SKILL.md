@@ -1,12 +1,10 @@
 ---
 name: sol-loop
 description:
-  Review a change with a second model, Kimi K3.1 Pro first, in a loop until both
-  sides agree, bounding rounds and scope. Use when the user says "sol loop", or
-  as the review step of full-send and full-stop.
-when_to_use:
-  "'sol loop', 'niech Sol to sprawdzi', review before filing a PR, after a
-  non-trivial fix."
+  Review a change with a second model, GPT-6 Astra first, in a loop until both
+  sides agree, bounding rounds and scope. Use when the user says "sol loop", as
+  the review step of full-send and full-stop, before filing a PR, or after a
+  non-trivial fix - 'sol loop', 'niech Astra to sprawdzi', 'zrób review'.
 ---
 
 # sol-loop
@@ -52,14 +50,18 @@ change breaks, and note missing or pre-failing checks in the brief.
 
 Pick the reviewer once, in this order, unless the user named a model:
 
-1. Kimi K3.1 Pro on Morph (in T3, the `opencode` provider's
-   `cliproxy/morph/kimik31`). Its plan has the most room for reviews.
-2. The latest GPT Sol.
-3. Sonnet.
+1. GPT-6 Astra on high effort, the owner's choice (OpenCode:
+   `cliproxy/gpt-6-astra#high`; T3 Code: `codex` provider, `gpt-6-astra`).
+2. Fable 5.2 on high effort (`claude-agent/claude-fable-5-2#high`).
+3. Opus 5.5 (`claude-agent/opus#high`).
 
-Skip a model that wrote the change. Skip Kimi while another Kimi delegate is
-running or when the diff and the files it needs would not fit its per-minute
-input limit. Keep the same reviewer for every round, and note it in the ledger.
+Skip a model that wrote the change. Keep the same reviewer for every round, and
+note it in the ledger.
+
+In OpenCode, start the reviewer with `subagent` on the read-only `explore` agent
+with the model above, and end your turn until its result wakes you. Continue
+later rounds by passing its `sessionID`, so it keeps the earlier rounds in
+context.
 
 In T3 Code, call `orchestrator_capabilities` and start the reviewer with
 `delegate_task` every round (`role: "review"`, `mode: "async"`). Save the
@@ -67,12 +69,13 @@ In T3 Code, call `orchestrator_capabilities` and start the reviewer with
 a review target: never continue a review with `t3_thread_send`,
 `create_threads`, or `t3_thread_launch`.
 
-Outside T3 Code, use a native subagent running the first of these models the
-harness offers, and keep its ID.
+Elsewhere, use a native subagent running the first of these models the harness
+offers, and keep its ID.
 
-When the reviewer does not run (a refusal, a usage limit, a per-minute `429`),
-cancel it and continue with the next model in the order, and say so in the
-ledger. If none of them runs, report the blocker.
+When the reviewer does not run (a refusal, a usage limit, a `429`), stop it
+(`session_interrupt` in OpenCode, `task_cancel` in T3 Code) and continue with
+the next model in the order, and say so in the ledger. If none of them runs,
+report the blocker.
 
 Do not edit the scoped files while the review runs, and do not start a second
 reviewer. A timeout, error, or silence is not approval; cancel, confirm it

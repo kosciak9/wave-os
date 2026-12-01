@@ -98,6 +98,11 @@ in
         text = builtins.toJSON cliConfig;
         force = true;
       };
+      # Stands in for T3's PR watch; opencode loads every file in plugins/.
+      "opencode/plugins/pr-watch.ts" = {
+        source = ./plugins/pr-watch.ts;
+        force = true;
+      };
     };
 
     systemd.user.services.opencode = lib.mkIf cfg.server.enable {
@@ -112,6 +117,9 @@ in
         # Agent shells keep this PATH, so it leads with the setuid wrappers (sudo, newuidmap).
         Environment = [
           "PATH=/run/wrappers/bin:${config.home.profileDirectory}/bin:/run/current-system/sw/bin:/usr/bin:/bin"
+          # Local artifacts, for charts and pages shown in the conversation. The variable wins over
+          # a repository's own `experimental` settings.
+          "OPENCODE_FLAGS=artifacts"
         ];
         WorkingDirectory = config.home.homeDirectory;
         # `serve --service` exits 0 while another registered service holds the port (such as one a CLI
