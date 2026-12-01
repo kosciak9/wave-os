@@ -86,7 +86,6 @@ let
         exec ${lib.getExe package} "$@"
         ;;
     esac
-    export MCP_GATEWAY_URL=${lib.escapeShellArg (import ../modules/mcp-gateway/settings.nix).baseURL}
     unset MCP_GATEWAY_TOKEN
     if [[ -r ${lib.escapeShellArg mcpApiKeyFile} ]]; then
       MCP_GATEWAY_TOKEN=$(< ${lib.escapeShellArg mcpApiKeyFile})

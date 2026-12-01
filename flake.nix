@@ -105,7 +105,6 @@
             deployNodes = builtins.attrNames self.deploy.nodes;
           };
           t3code-cli = final.callPackage ./packages/t3code-cli.nix { };
-          mcp-proxy = final.callPackage ./packages/mcp-proxy.nix { };
           leak-scan = final.callPackage ./packages/leak-scan.nix { inherit (prev) gh; };
           # Every gh scans the PR and issue texts it publishes (packages/leak-scan.py).
           gh = final.symlinkJoin {
@@ -327,7 +326,6 @@
           ];
           inherit kanagawa-kvantum;
           inherit (pkgs)
-            mcp-proxy
             wave
             camofox-browser-cli
             slack-mirror

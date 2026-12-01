@@ -38,7 +38,7 @@ let
         name = "gw-${name}";
         value = {
           type = "remote";
-          url = "${(import ../../mcp-gateway/settings.nix).baseURL}/${name}/mcp";
+          url = "${config.programs.agents.mcpGatewayURL}/${name}";
           headers.Authorization = "Bearer {env:MCP_GATEWAY_TOKEN}";
           oauth = false;
         };
