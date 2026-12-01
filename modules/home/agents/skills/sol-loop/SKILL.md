@@ -72,10 +72,10 @@ a review target: never continue a review with `t3_thread_send`,
 Elsewhere, use a native subagent running the first of these models the harness
 offers, and keep its ID.
 
-When the reviewer does not run (a refusal, a usage limit, a `429`), stop it
-(`session_interrupt` in OpenCode, `task_cancel` in T3 Code) and continue with
-the next model in the order, and say so in the ledger. If none of them runs,
-report the blocker.
+When the reviewer does not run (a refusal, a usage limit, a `429`), continue
+with the next model in the order, and say so in the ledger; in T3 Code,
+`task_cancel` the refused delegate first. If none of them runs, report the
+blocker.
 
 Do not edit the scoped files while the review runs, and do not start a second
 reviewer. A timeout, error, or silence is not approval; cancel, confirm it

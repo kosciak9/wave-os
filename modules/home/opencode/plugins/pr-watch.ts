@@ -109,11 +109,15 @@ function changes(before: Snapshot, now: Snapshot, raw: Raw): string[] {
   )
   const newlyFailed = now.checks.filter((check) => check.state === "failed" && !failedBefore.has(check.name))
   if (newlyFailed.length) lines.push(`Failed checks: ${newlyFailed.map((check) => check.name).join(", ")}.`)
-  if (now.checks.length && !pending(now) && (pending(before) || before.head !== now.head))
+  // Checks can appear and finish between two polls, so a first set that is already done counts too.
+  if (now.checks.length && !pending(now) && (pending(before) || before.head !== now.head || !before.checks.length))
     lines.push(`All checks finished: ${summary(now)}.`)
   const seenReviews = new Set(before.reviews)
   for (const review of raw.reviews.filter((item) => now.reviews.includes(item.id) && !seenReviews.has(item.id)))
-    lines.push(`Review from @${review.author?.login ?? "ghost"} (${review.state}): ${excerpt(review.body) || "(no summary)"}`)
+    // A reply in a review thread arrives as a review of its own with an empty body.
+    lines.push(
+      `Review from @${review.author?.login ?? "ghost"} (${review.state}): ${excerpt(review.body) || "(inline comments only; read them with gh api .../pulls/<number>/comments)"}`,
+    )
   const seenComments = new Set(before.comments)
   for (const comment of raw.comments.filter((item) => now.comments.includes(item.id) && !seenComments.has(item.id)))
     lines.push(`Comment from @${comment.author?.login ?? "ghost"}: ${excerpt(comment.body)}`)
