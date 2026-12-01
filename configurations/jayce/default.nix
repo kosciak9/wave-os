@@ -9,7 +9,7 @@
   imports = [
     ../../modules/wave/nixos.nix
     ../../modules/sops.nix
-    ../../modules/caddy/nixos.nix
+    ../../modules/caddy/opencode.nix
     ../../modules/monitoring/nixos.nix
     ../../modules/monitoring/processes.nix
     ./hardware.nix
