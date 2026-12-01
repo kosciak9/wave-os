@@ -316,6 +316,28 @@
         "type": "github"
       }
     },
+    "opencode-av": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796049435,
+        "narHash": "sha256-/vjvkbvkvTI335PAtqyb7GrmxBHcHVhSZrfeFiUopr4=",
+        "ref": "ocfork/workspace-api",
+        "rev": "fd2a3e62dea3fafc517e939305e90c7fd4426c6f",
+        "shallow": true,
+        "type": "git",
+        "url": "ssh://git@github.com/Alergeek-Ventures/opencode"
+      },
+      "original": {
+        "ref": "ocfork/workspace-api",
+        "shallow": true,
+        "type": "git",
+        "url": "ssh://git@github.com/Alergeek-Ventures/opencode"
+      }
+    },
     "root": {
       "inputs": {
         "claude-code": "claude-code",
@@ -329,6 +351,7 @@
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-ahri": "nixpkgs-ahri",
+        "opencode-av": "opencode-av",
         "sops-nix": "sops-nix",
         "spotifast": "spotifast",
         "sqlit": "sqlit",

@@ -73,6 +73,7 @@ in
     ../../modules/home/git.nix
     ../../modules/home/neovim
     ../../modules/home/opencode
+    ../../modules/home/opencode/desktop.nix
     ../../modules/home/t3code
     ../../modules/home/t3code/desktop.nix
     ../../modules/home/starship
@@ -151,6 +152,11 @@ in
 
   programs = {
     home-manager.enable = true;
+    # AV's opencode fork: the desktop app talks to coordinators and to this local server.
+    agents.opencode = {
+      package = pkgs.opencode-av;
+      server.enable = true;
+    };
     zathura.enable = true;
     zen-browser = {
       enable = true;
