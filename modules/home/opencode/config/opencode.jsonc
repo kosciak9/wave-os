@@ -44,6 +44,8 @@
         { "action": "shell", "resource": "*", "effect": "allow" },
         { "action": "context7_*", "resource": "*", "effect": "allow" },
         { "action": "parallel-search_*", "resource": "*", "effect": "allow" },
+        // Lets it report to its parent mid-run.
+        { "action": "session_send", "resource": "*", "effect": "allow" },
       ],
     },
   },
