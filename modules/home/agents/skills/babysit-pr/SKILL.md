@@ -19,11 +19,11 @@ instructions and the base branch ruleset instead of assuming the defaults below.
 Handle the checks, comments, and reviews already on the PR first. Then start the
 watch and end your turn; do not poll what it reports.
 
-- **OpenCode on wave-os hosts**: `pr_watch` with the PR's URL. It wakes the
-  session when a check fails, all checks finish, someone else comments or
-  reviews, the branch conflicts, or the PR is merged or closed. Comments from
-  your own account do not wake it. `pr_unwatch` stops it; merging or closing
-  ends it on its own.
+- **OpenCode on wave-os hosts**: `tools.pr_watch({ url })` in `execute`. It
+  wakes the session when a check fails, all checks finish, someone else comments
+  or reviews, the branch conflicts, or the PR is merged or closed. Comments from
+  your own account do not wake it. `tools.pr_unwatch({ url })` stops it; merging
+  or closing ends it on its own.
 - **T3 Code**: `watch_pull_request`, and `unwatch_pull_request` to stop. It also
   reports removal from a merge queue, but not the merge.
 - **OpenCode without `pr_watch`**, such as on AV coordinators: create an

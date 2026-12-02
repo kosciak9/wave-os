@@ -26,8 +26,8 @@ those instead of any default mentioned here.
 This skill does not degrade to a harness without one. Before you start, confirm
 that one of these sets is available:
 
-- OpenCode: `subagent` (used by `sol-loop`) and `pr_watch`, or `automation`
-  where `pr_watch` is missing (see `babysit-pr`).
+- OpenCode: `subagent` (used by `sol-loop`) and `pr_watch` (in the `execute`
+  catalog), or `automation` where `pr_watch` is missing (see `babysit-pr`).
 - T3 Code: `link_pull_request`, `watch_pull_request`, `unwatch_pull_request`,
   `orchestrator_capabilities`, and `delegate_task`.
 

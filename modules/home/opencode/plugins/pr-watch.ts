@@ -265,7 +265,7 @@ export default Plugin.define({
     await ctx.tool.transform((tools) => {
       tools.add({
         name: "pr_watch",
-        options: { codemode: false },
+        options: { codemode: { pinned: true } },
         description:
           "Watch a GitHub pull request for this session. The session is woken with an update when its checks finish or fail, someone else reviews or comments, it starts to conflict with its base, or it is merged or closed. Use it instead of sleeping or polling while you wait on CI or review; end your turn after calling it. Your own account's comments don't wake. The watch stops when the PR closes, after 20 wakes or after a week.",
         input: Schema.Struct({ url: Url }),
@@ -283,7 +283,7 @@ export default Plugin.define({
       })
       tools.add({
         name: "pr_unwatch",
-        options: { codemode: false },
+        options: { codemode: { pinned: true } },
         description: "Stop watching a pull request for this session.",
         input: Schema.Struct({ url: Url }),
         execute: async ({ url }, context) => {
@@ -298,7 +298,7 @@ export default Plugin.define({
       })
       tools.add({
         name: "pr_watches",
-        options: { codemode: false },
+        options: { codemode: { pinned: true } },
         description: "List the pull requests this session watches.",
         input: Schema.Struct({}),
         execute: async (_input, context) => {
