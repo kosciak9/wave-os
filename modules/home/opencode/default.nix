@@ -130,6 +130,11 @@ in
         source = ./plugins/session-messages.ts;
         force = true;
       };
+      # Compacts idle sessions, except archived ones.
+      "opencode/plugins/idle-compaction.ts" = {
+        source = ./plugins/idle-compaction.ts;
+        force = true;
+      };
     };
 
     systemd.user = lib.mkIf cfg.server.enable {
