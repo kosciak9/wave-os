@@ -105,33 +105,67 @@ in
       };
     };
 
-    systemd.user.services.opencode = lib.mkIf cfg.server.enable {
-      Unit = {
-        Description = "opencode server";
-        After = [ "network-online.target" ];
-        Wants = [ "network-online.target" ];
+    systemd.user = lib.mkIf cfg.server.enable {
+      services.opencode = {
+        Unit = {
+          Description = "opencode server";
+          After = [ "network-online.target" ];
+          Wants = [ "network-online.target" ];
+        };
+        Service = {
+          # Port and password come from ~/.config/opencode/service.json; the CLI writes the password there once.
+          ExecStart = "${lib.getExe opencode} serve --service";
+          # Agent shells keep this PATH, so it leads with the setuid wrappers (sudo, newuidmap).
+          Environment = [
+            "PATH=/run/wrappers/bin:${config.home.profileDirectory}/bin:/run/current-system/sw/bin:/usr/bin:/bin"
+            # Local artifacts, for charts and pages shown in the conversation. The variable wins over
+            # a repository's own `experimental` settings.
+            "OPENCODE_FLAGS=artifacts"
+          ];
+          WorkingDirectory = config.home.homeDirectory;
+          # `serve --service` exits 0 while another registered service holds the port (such as one a CLI
+          # started while this unit restarted); restarting anyway takes over once that one ends. The
+          # gateway key is read at start: after rotating it, restart the unit.
+          Restart = "always";
+          RestartSec = 10;
+          KillMode = "mixed";
+          TimeoutStopSec = 30;
+          UMask = "0077";
+        };
+        Install.WantedBy = [ "default.target" ];
       };
-      Service = {
-        # Port and password come from ~/.config/opencode/service.json; the CLI writes the password there once.
-        ExecStart = "${lib.getExe opencode} serve --service";
-        # Agent shells keep this PATH, so it leads with the setuid wrappers (sudo, newuidmap).
-        Environment = [
-          "PATH=/run/wrappers/bin:${config.home.profileDirectory}/bin:/run/current-system/sw/bin:/usr/bin:/bin"
-          # Local artifacts, for charts and pages shown in the conversation. The variable wins over
-          # a repository's own `experimental` settings.
-          "OPENCODE_FLAGS=artifacts"
-        ];
-        WorkingDirectory = config.home.homeDirectory;
-        # `serve --service` exits 0 while another registered service holds the port (such as one a CLI
-        # started while this unit restarted); restarting anyway takes over once that one ends. The
-        # gateway key is read at start: after rotating it, restart the unit.
-        Restart = "always";
-        RestartSec = 10;
-        KillMode = "mixed";
-        TimeoutStopSec = 30;
-        UMask = "0077";
+
+      # Plugins run only inside a loaded Location: opencode unloads idle ones after an hour, and
+      # after a restart none is loaded until a client opens one. A request without a directory
+      # loads the home Location (the unit's working directory) and with it pr-watch's poller;
+      # the other Locations still unload and free their MCP servers.
+      services.opencode-keepalive = {
+        Unit = {
+          Description = "Keep a Location of the opencode server loaded";
+          After = [ "opencode.service" ];
+          Requisite = [ "opencode.service" ];
+        };
+        Service = {
+          Type = "oneshot";
+          ExecStart = toString (
+            pkgs.writeShellScript "opencode-keepalive" ''
+              password=$(${lib.getExe pkgs.jq} -r .password "$HOME/.config/opencode/service.json")
+              # The password goes through stdin, not the process list.
+              printf 'user = "opencode:%s"\n' "$password" |
+                ${lib.getExe pkgs.curl} --silent --show-error --fail --max-time 60 --config - \
+                  --output /dev/null http://127.0.0.1:49374/api/plugin
+            ''
+          );
+        };
       };
-      Install.WantedBy = [ "default.target" ];
+      timers.opencode-keepalive = {
+        Unit.Description = "Keep a Location of the opencode server loaded";
+        Timer = {
+          OnActiveSec = "2min";
+          OnUnitActiveSec = "5min";
+        };
+        Install.WantedBy = [ "timers.target" ];
+      };
     };
   };
 }
