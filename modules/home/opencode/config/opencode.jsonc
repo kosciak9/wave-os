@@ -2,7 +2,7 @@
   "$schema": "https://opencode.ai/config.json",
   // Morph's Ultra plan serves Kimi without a token charge, leaving Codex's
   // weekly window to the sessions that ask for Sol.
-  "model": "cliproxy/morph/kimik31",
+  "model": "cliproxy/morph/kimik31#medium",
   "default_agent": "⩀",
   // Hide the built-in catalog duplicated by CLIProxy.
   "disabled_providers": ["opencode"],
@@ -14,17 +14,22 @@
   // Auto-compaction starts this many tokens below a model's input limit; with
   // Sol's limit from default.nix it compacts at 300k.
   "compaction": { "buffer": 200000 },
+  // Every session runs ⩀, so a subagent may start its own, up to this depth.
+  // A repository's own `experimental` block replaces this one whole.
+  "experimental": { "subagent_depth": 5 },
   "agents": {
     "title": {
       "model": "cliproxy/morph/dsv41flash#low",
     },
-    // Summary, compaction and general run on the session's model, so a
-    // provider outside its quota cannot fail sessions on other providers.
-    // No custom system prompt keeps OpenCode's built-in per-model prompts.
+    // Summary and compaction run on the session's model, so a provider
+    // outside its quota cannot fail sessions on other providers. No custom
+    // system prompt keeps OpenCode's built-in per-model prompts.
+    // One kind of agent: ⩀ is the main agent and every subagent, so sessions
+    // differ only in their task, not in a role or its permissions. It has no
+    // model of its own: agents pass a model for every session they start.
     "⩀": {
       "description": "Programming assistant for planning, exploration, and implementation",
-      "mode": "primary",
-      "model": "cliproxy/morph/kimik31#medium",
+      "mode": "all",
     },
     "build": {
       "disabled": true,
@@ -33,20 +38,10 @@
       "disabled": true,
     },
     "general": {
-      // The built-in general agent denies launching subagents.
-      "permissions": [{ "action": "subagent", "resource": "*", "effect": "allow" }],
+      "disabled": true,
     },
     "explore": {
-      "description": "Codebase and documentation researcher with file reading/search, Bash, web search/fetch, and Context7. No edit or skill tools; include task-specific instructions and relevant context when delegating.",
-      "model": "cliproxy/morph/dsv41flash#low",
-      // The built-in explore agent denies everything except reads and web tools.
-      "permissions": [
-        { "action": "shell", "resource": "*", "effect": "allow" },
-        { "action": "context7_*", "resource": "*", "effect": "allow" },
-        { "action": "parallel-search_*", "resource": "*", "effect": "allow" },
-        // Lets it report to its parent mid-run.
-        { "action": "session_send", "resource": "*", "effect": "allow" },
-      ],
+      "disabled": true,
     },
   },
 }

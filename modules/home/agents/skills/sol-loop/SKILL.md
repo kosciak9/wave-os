@@ -58,8 +58,8 @@ Pick the reviewer once, in this order, unless the user named a model:
 Skip a model that wrote the change. Keep the same reviewer for every round, and
 note it in the ledger.
 
-In OpenCode, start the reviewer with `subagent` on the read-only `explore` agent
-with the model above, and end your turn until its result wakes you. Continue
+In OpenCode, start the reviewer with `subagent` and the model above (the brief
+keeps it read-only), and end your turn until its result wakes you. Continue
 later rounds by passing its `sessionID`, so it keeps the earlier rounds in
 context.
 
