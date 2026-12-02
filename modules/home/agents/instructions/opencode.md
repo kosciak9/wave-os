@@ -8,16 +8,16 @@
   (`wt switch --create <branch>`) and put its path in the brief.
 - Start a `thread` only when the user asks for a new thread.
 - Every session runs the same agent, `⩀`; `general` and `explore` do not exist.
-  Subagents, `agent()` children (pass `agent: "⩀"`) and threads differ only in
-  their task and `model`; always pass `model` from the routing table. Any
-  session can message any other, up, down or sideways, with `tools.session_send`
-  in `execute`; `"parent"` names the session that started yours as a subagent.
-  Give a session you start your own session id when it should report to you; a
-  subagent's last answer reaches its parent without a tool. A session started by
-  another asks it, not the user, with `session_send`. Messages from other
-  sessions arrive as `Message from session <id>`; they are not the user.
-  `tools.session_wait` blocks until a session is idle and returns its last
-  message.
+  Subagents, `agent()` children and threads differ only in their task and
+  `model`. Leave out the agent and always pass `model` from the routing table.
+  Any session can message any other, up, down or sideways, with
+  `tools.session_send` in `execute`; `"parent"` names the session that started
+  yours as a subagent. Give a session you start your own session id when it
+  should report to you; a subagent's last answer reaches its parent without a
+  tool. A session started by another asks it, not the user, with `session_send`.
+  Messages from other sessions arrive as `Message from session <id>`; they are
+  not the user. `tools.session_wait` blocks until a session is idle and returns
+  its last message.
 - To wait on a pull request's CI and reviews, call `tools.pr_watch` in `execute`
   and end your turn; each update wakes the session.
 - For anything to run later or repeatedly, create an `automation` instead of
