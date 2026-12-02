@@ -26,9 +26,13 @@ watch and end your turn; do not poll what it reports.
   or closing ends it on its own.
 - **T3 Code**: `watch_pull_request`, and `unwatch_pull_request` to stop. It also
   reports removal from a merge queue, but not the merge.
-- **OpenCode without `pr_watch`**, such as on AV coordinators: create an
-  `automation` that prompts this session every 10 minutes to check the PR, and
-  delete it when the wait is over.
+- **OpenCode without `pr_watch`**, such as on AV coordinators: create a `code`
+  automation that runs [watch.js](watch.js) every 3 minutes without a model and
+  wakes this session on the same news as `pr_watch`. Pass the file's text as the
+  code and the watch's start time as `since`:
+  `tools.automation.create({ name: "Watch <repo>#<n>", trigger: { type: "every", every: "3 minutes" }, action: { type: "code", code, args: { url, since: new Date().toISOString().slice(0, 19) + "Z" } }, expires: "in 7 days" })`.
+  It stops itself when the PR is merged or closed; delete it with
+  `tools.automation.delete` when you stop watching earlier.
 - **Anywhere else**: do the work that is already visible, then hand back with
   the current state and what you are waiting for. Do not run a loop that burns
   the forge's rate limit.
