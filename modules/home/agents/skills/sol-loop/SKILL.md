@@ -1,7 +1,7 @@
 ---
 name: sol-loop
 description:
-  Review a change with a second model, GPT-6 Astra first, in a loop until both
+  Review a change with a second model, GPT-6.2 Astra first, in a loop until both
   sides agree, bounding rounds and scope. Use when the user says "sol loop", as
   the review step of full-send and full-stop, before filing a PR, or after a
   non-trivial fix - 'sol loop', 'niech Astra to sprawdzi', 'zrób review'.
@@ -50,8 +50,8 @@ change breaks, and note missing or pre-failing checks in the brief.
 
 Pick the reviewer once, in this order, unless the user named a model:
 
-1. GPT-6 Astra on high effort, the owner's choice (OpenCode:
-   `cliproxy/gpt-6-astra#high`; T3 Code: `codex` provider, `gpt-6-astra`).
+1. GPT-6.2 Astra on high effort, the owner's choice (OpenCode:
+   `cliproxy/gpt-6.2-astra#high`; T3 Code: `codex` provider, `gpt-6-astra`).
 2. Fable 5.2 on high effort (`claude-agent/claude-fable-5-2#high`).
 3. Opus 5.5 (`claude-agent/opus#high`).
 
