@@ -7,8 +7,8 @@
 - Give independent writers their own worktree: create it
   (`wt switch --create <branch>`) and put its path in the brief.
 - Start a `thread` only when the user asks for a new thread.
-- To wait on a pull request's CI and reviews, call `pr_watch` and end your turn;
-  each update wakes the session.
+- To wait on a pull request's CI and reviews, call `tools.pr_watch` in `execute`
+  and end your turn; each update wakes the session.
 - For anything to run later or repeatedly, create an `automation` instead of
   sleeping or polling.
 - To show a chart, table or page in the conversation, publish it with

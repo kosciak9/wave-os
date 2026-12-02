@@ -118,9 +118,11 @@ in
           # Agent shells keep this PATH, so it leads with the setuid wrappers (sudo, newuidmap).
           Environment = [
             "PATH=/run/wrappers/bin:${config.home.profileDirectory}/bin:/run/current-system/sw/bin:/usr/bin:/bin"
-            # Local artifacts, for charts and pages shown in the conversation. The variable wins over
-            # a repository's own `experimental` settings.
-            "OPENCODE_FLAGS=artifacts"
+            # artifacts: charts and pages shown in the conversation. full_codemode: read, edit, write
+            # and shell run inside Code Mode (glob, grep and webfetch are hidden).
+            # codemode_agents: agent() and llm() in scripts. sqlite_fts: opencode.session.search/read.
+            # The variable wins over a repository's own `experimental` settings.
+            "OPENCODE_FLAGS=artifacts,full_codemode,codemode_agents,sqlite_fts"
           ];
           WorkingDirectory = config.home.homeDirectory;
           # `serve --service` exits 0 while another registered service holds the port (such as one a CLI
