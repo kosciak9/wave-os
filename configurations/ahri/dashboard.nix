@@ -9,9 +9,6 @@ let
   domain = "wave.exposed";
   dashboardPort = 4000;
   caddyAdmin = "localhost:2019";
-  # T3 Code servers whose open threads the dashboard lists, each read with its own read-only token.
-  t3Servers = [ "jayce" ];
-  t3Secret = server: "t3/${server}-token";
   caddy = pkgs.caddy.withPlugins {
     plugins = [ "github.com/caddy-dns/cloudflare@v0.2.4" ];
     hash = "sha256-tubXIDCJnO2mvdnPlZclwDhNGaeeYLSt7lnni3+pXDo=";
@@ -19,14 +16,7 @@ let
 in
 {
   sops = {
-    secrets = {
-      "cloudflare/dns-api-token" = { };
-      "cliproxyapi/quota-key".restartUnits = [ "wave-dashboard.service" ];
-      "cliproxyapi/base-url".restartUnits = [ "wave-dashboard.service" ];
-    }
-    // lib.genAttrs (map t3Secret t3Servers) (_: {
-      restartUnits = [ "wave-dashboard.service" ];
-    });
+    secrets."cloudflare/dns-api-token" = { };
     templates."caddy-cloudflare.env" = {
       content = "CLOUDFLARE_API_TOKEN=${config.sops.placeholder."cloudflare/dns-api-token"}";
       restartUnits = [ "caddy.service" ];
@@ -65,9 +55,6 @@ in
     environment = {
       PORT = toString dashboardPort;
       CADDY_ADMIN_URL = "http://${caddyAdmin}";
-      T3_SERVERS = lib.concatMapStringsSep "," (
-        server: "${server}=https://${server}.wave.exposed"
-      ) t3Servers;
       RELEASE_DISTRIBUTION = "none";
       # Distribution is off, so the cookie never authenticates anything.
       RELEASE_COOKIE = "wave-dashboard";
@@ -75,12 +62,6 @@ in
     };
     serviceConfig = {
       ExecStart = "${lib.getExe pkgs.wave-dashboard} start";
-      # Decrypted secrets are root's; credentials hand them to the dynamic user.
-      LoadCredential = [
-        "quota-key:${config.sops.secrets."cliproxyapi/quota-key".path}"
-        "quota-url:${config.sops.secrets."cliproxyapi/base-url".path}"
-      ]
-      ++ map (server: "t3-${server}:${config.sops.secrets.${t3Secret server}.path}") t3Servers;
       DynamicUser = true;
       StateDirectory = "wave-dashboard";
       StateDirectoryMode = "0700";
