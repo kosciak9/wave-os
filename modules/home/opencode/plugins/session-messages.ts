@@ -116,7 +116,7 @@ export default Plugin.define({
           const name = `${to.id} ("${label(to.session.title)}")`
           if (!idle) return { content: `Session ${name} is still running after ${seconds} s.` }
           // The plugin API reads only the context, which starts at the last compaction; a session that
-          // compacted when it went idle (opencode-idle-compaction) keeps its last answer only in the summary.
+          // compacted when it went idle (idle-compaction.ts) keeps its last answer only in the summary.
           const messages = (await ctx.session.context({ sessionID: to.id as never })).toReversed()
           const answer = messages
             .filter((item) => item.type === "assistant")
