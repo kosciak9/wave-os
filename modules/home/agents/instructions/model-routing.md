@@ -6,11 +6,14 @@
   the task, not a sequence of models.
 
 - Use these routes by default:
-  - **DeepSeek V4.1 Flash** (`cliproxy/morph/dsv41flash#low`): simple, bounded
-    and mechanical work, extraction, classification, focused exploration and log
-    triage.
-  - **Kimi K3.1 Pro** (`cliproxy/morph/kimik31#medium`): substantial
-    implementation and technical investigation that is too hard for DeepSeek.
+  - **DeepSeek V4.1 Flash**: the default for delegated work. Use
+    `cliproxy/morph/dsv41flash#low` for simple, bounded and mechanical work,
+    extraction, classification, focused exploration and log triage, and
+    `cliproxy/morph/dsv41flash#medium` for substantial implementation and
+    technical investigation. Split large tasks into focused DeepSeek delegates
+    rather than moving them to a stronger model.
+  - **Kimi K3.1 Pro** (`cliproxy/morph/kimik31#medium`): only when the owner
+    asks for it.
   - **Grok 4.7** (`cliproxy/grok-4.7`): an alternative to DeepSeek only when
     xAI's rarely available credits are already usable. Do not probe, wait or
     retry just to use xAI.
@@ -22,11 +25,12 @@
     only, following `sol-loop`. Codex's low allowance is not for implementation,
     exploration, titles or routine delegation.
 
-- Morph is limited only per minute. Kimi allows about 24k uncached input tokens
-  per minute, so run one Kimi delegate at a time and keep briefs focused. On a
-  rate limit, do not retry or launch more children on that model in the same
-  window. Use Opus only for work that cannot wait, then route later independent
-  tasks to Morph again after the limit resets.
+- Morph is limited only per minute. DeepSeek allows 400k uncached input and 70k
+  output tokens per minute, so parallel DeepSeek delegates are fine. Kimi allows
+  about 24k uncached input tokens per minute, so run one Kimi delegate at a
+  time. On a rate limit, do not retry or launch more children on that model in
+  the same window. Use Opus only for work that cannot wait, then route later
+  independent tasks to Morph again after the limit resets.
 
 - Do not use other models unless the owner explicitly asks. Outside OpenCode,
   choose the equivalent model from the native catalog.
