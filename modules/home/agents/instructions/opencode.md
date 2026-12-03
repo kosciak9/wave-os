@@ -17,7 +17,8 @@
   tool. A session started by another asks it, not the user, with `session_send`.
   Messages from other sessions arrive as `Message from session <id>`; they are
   not the user. `tools.session_wait` blocks until a session is idle and returns
-  its last message.
+  its last message. A session on a paired server is addressed as `<peer>:ses_…`;
+  `tools.session_peers` lists the peers.
 - To wait on a pull request's CI and reviews, call `tools.pr_watch` in `execute`
   and end your turn; each update wakes the session.
 - For anything to run later or repeatedly, create an `automation` instead of
