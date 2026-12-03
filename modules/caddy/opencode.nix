@@ -31,11 +31,11 @@ in
     }
   '';
 
-  # Through Caddy, so a certificate that cannot be renewed fails the check too. The server asks
-  # for a password, so its 401 means Caddy reached it; Caddy answers 502 when the server is down
-  # and 403 outside the tailnet.
+  # Through Caddy, so a certificate that cannot be renewed fails the check too. The API asks for
+  # a password (the web app at / does not), so its 401 means Caddy reached the server; Caddy
+  # answers 502 when the server is down and 403 outside the tailnet.
   wave.health.checks.opencode = ''
-    code=$(${lib.getExe pkgs.curl} -q -sS --max-time 3 --output /dev/null --write-out '%{http_code}' https://opencode.${name}/)
+    code=$(${lib.getExe pkgs.curl} -q -sS --max-time 3 --output /dev/null --write-out '%{http_code}' https://opencode.${name}/api/info)
     [ "$code" = 401 ]
   '';
 
