@@ -1,8 +1,9 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  // Morph's Ultra plan serves Kimi without a token charge, leaving the OpenAI
-  // subscription's weekly window to the sessions that ask for Sol.
-  "model": "cliproxy/morph/kimik31#medium",
+  // settings.nix fills host-specific model and per-model defaults. The agent
+  // has no pinned model, so explicit selections and inherited models still win.
+  "model": "@defaultModel@",
+  "providers": @providerConfig@,
   "default_agent": "⩀",
   // Hide the built-in catalog duplicated by CLIProxy.
   "disabled_providers": ["opencode"],
@@ -10,8 +11,9 @@
   "update": "disable",
   // Use the anonymous Parallel MCP instead of a separate search provider.
   "websearch": false,
-  // Auto-compaction starts this many tokens below a model's input limit; with
-  // Sol's limit from default.nix it compacts at 300k.
+  // Auto-compaction starts this many tokens below a model's input limit when
+  // the buffer fits its window; with Sol's 500k limit it compacts at 300k.
+  // A buffer greater than or equal to the window is ignored in favour of 15%.
   "compaction": { "buffer": 200000 },
   // Every session runs ⩀, so a subagent may start its own, up to this depth.
   // A repository's own `experimental` block replaces this one whole.
@@ -25,7 +27,7 @@
     // system prompt keeps OpenCode's built-in per-model prompts.
     // One kind of agent: ⩀ is the main agent and every subagent, so sessions
     // differ only in their task, not in a role or its permissions. It has no
-    // model of its own: agents pass a model for every session they start.
+    // model of its own: sessions and delegates pass or inherit one.
     "⩀": {
       "description": "Programming assistant for planning, exploration, and implementation",
       "mode": "all",
