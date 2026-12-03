@@ -1,7 +1,7 @@
 // Watches GitHub pull requests for opencode sessions and wakes a session when its PR needs
 // attention: checks finish or fail, someone reviews or comments, the PR conflicts with its base,
-// or it is merged or closed. It stands in for T3's watch_pull_request; OpenCode's own PR watches
-// need OpenCode Console, which we don't use.
+// or it is merged or closed. OpenCode's own PR watches need
+// OpenCode Console, which we don't use.
 //
 // GitHub is read with `gh` as the server's user. Watches live in the server's plugin storage, so
 // they survive restarts. opencode runs this plugin once per Location (directory) but storage is

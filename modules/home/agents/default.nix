@@ -7,15 +7,12 @@
 let
   earshot = pkgs.callPackage ../../../packages/earshot.nix { };
   earshotSkills = pkgs.callPackage ../../../packages/earshot-skills.nix { inherit earshot; };
-  claudeDirectory =
-    config.home.sessionVariables.CLAUDE_CONFIG_DIR or "${config.home.homeDirectory}/.claude";
-  codexDirectory = config.home.sessionVariables.CODEX_HOME or "${config.home.homeDirectory}/.codex";
   skills = {
     source = ./skills;
     force = true;
     recursive = true;
   };
-  # Clauses every harness must receive, so the UI rules survive edits and rewraps.
+  # Clauses the instructions must contain, so the UI rules survive edits and rewraps.
   uiRules = [
     "# UI changes"
     "pass on the `UI changes` rules"
@@ -43,39 +40,27 @@ let
     "transcribed-messages"
     "worktrees"
   ];
-  instructions = {
-    Claude = config.home.file."claude-instructions".text;
-    Codex = config.home.file."codex-instructions".text;
-    OpenCode = config.xdg.configFile."opencode/AGENTS.md".text;
-  };
+  instructions = config.xdg.configFile."opencode/AGENTS.md".text;
 in
 {
   imports = [
     ./cua.nix
-    ./harnesses.nix
     ./mcp.nix
     ../worktrunk.nix
   ];
 
-  assertions = lib.mapAttrsToList (
-    harness: instructions:
+  assertions =
     let
-      text = normalize instructions;
-      missing = lib.filter (rule: !lib.hasInfix rule text) uiRules;
+      missing = lib.filter (rule: !lib.hasInfix rule (normalize instructions)) uiRules;
     in
-    {
-      assertion = missing == [ ];
-      message = "${harness} agent instructions lack UI rules: ${lib.concatStringsSep "; " missing}";
-    }
-  ) instructions;
-
-  programs.agents = {
-    # Repositories whose project MCP servers Codex must load like Claude Code and OpenCode do.
-    codexTrustedProjects = [
-      "Developer/alergeek/firmowid"
-      "Developer/alergeek/tcg-cheap"
+    [
+      {
+        assertion = missing == [ ];
+        message = "OpenCode agent instructions lack UI rules: ${lib.concatStringsSep "; " missing}";
+      }
     ];
 
+  programs.agents = {
     # Headless previews of local pages, with the window sizes, color schemes and videos that
     # camofox and the desktop app's browser lack. Outputs stay out of the repositories.
     mcpServers.playwright = [
@@ -101,43 +86,17 @@ in
   home.packages = [
     earshot
     pkgs.ffmpeg
+    pkgs.bash
+    pkgs.fzf
+    pkgs.jq
+    pkgs.python3
   ];
 
   home.file = {
     ".agents/skills" = skills;
     ".agents/skills/earshot".source = "${earshotSkills}/earshot";
     ".agents/skills/real-sound".source = "${earshotSkills}/real-sound";
-    "claude-skills" = skills // {
-      target = "${claudeDirectory}/skills";
-    };
-    "claude-earshot-skill" = {
-      source = "${earshotSkills}/earshot";
-      target = "${claudeDirectory}/skills/earshot";
-    };
-    "claude-real-sound-skill" = {
-      source = "${earshotSkills}/real-sound";
-      target = "${claudeDirectory}/skills/real-sound";
-    };
-    "claude-instructions" = {
-      text = instructionsText;
-      target = "${claudeDirectory}/CLAUDE.md";
-      force = true;
-    };
-    "codex-instructions" = {
-      text = instructionsText;
-      target = "${codexDirectory}/AGENTS.md";
-      force = true;
-    };
-  }
-  # Codex skips a skill whose SKILL.md is a symlink, as in the recursive
-  # .agents/skills tree, but reads a skill directory that is one.
-  // lib.mapAttrs' (
-    name: _:
-    lib.nameValuePair "codex-skill-${name}" {
-      source = ./skills + "/${name}";
-      target = "${codexDirectory}/skills/${name}";
-    }
-  ) (builtins.readDir ./skills);
+  };
   xdg.configFile."opencode/AGENTS.md" = {
     text = instructionsText;
     force = true;

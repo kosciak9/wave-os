@@ -24,8 +24,6 @@ watch and end your turn; do not poll what it reports.
   or reviews, the branch conflicts, or the PR is merged or closed. Comments from
   your own account do not wake it. `tools.pr_unwatch({ url })` stops it; merging
   or closing ends it on its own.
-- **T3 Code**: `watch_pull_request`, and `unwatch_pull_request` to stop. It also
-  reports removal from a merge queue, but not the merge.
 - **OpenCode without `pr_watch`**, such as on AV coordinators: create a `code`
   automation that runs [watch.js](watch.js) every 3 minutes without a model and
   wakes this session on the same news as `pr_watch`. Pass the file's text as the

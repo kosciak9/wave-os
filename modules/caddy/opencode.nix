@@ -32,11 +32,11 @@ in
   '';
 
   # Through Caddy, so a certificate that cannot be renewed fails the check too. The server asks
-  # for a password, so any answer below 500 means Caddy reached it; Caddy itself answers 502 when
-  # the server is down.
+  # for a password, so its 401 means Caddy reached it; Caddy answers 502 when the server is down
+  # and 403 outside the tailnet.
   wave.health.checks.opencode = ''
     code=$(${lib.getExe pkgs.curl} -q -sS --max-time 3 --output /dev/null --write-out '%{http_code}' https://opencode.${name}/)
-    [ "$code" -ge 200 ] && [ "$code" -lt 500 ]
+    [ "$code" = 401 ]
   '';
 
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 14096 ];

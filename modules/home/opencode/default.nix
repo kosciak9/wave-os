@@ -7,12 +7,17 @@
 }:
 
 let
-  gatewayPackage = import ../../../packages/agent-gateway.nix {
-    inherit lib pkgs;
-    mcpApiKeyFile = osConfig.sops.secrets."mcp-gateway/api-key".path;
-    apiKeyFile = osConfig.sops.secrets."cliproxyapi/api-key".path;
-    baseUrlFile = osConfig.sops.secrets."cliproxyapi/base-url".path;
-  };
+  gateway =
+    args:
+    import ../../../packages/agent-gateway.nix (
+      {
+        inherit lib pkgs;
+        mcpApiKeyFile = osConfig.sops.secrets."mcp-gateway/api-key".path;
+        apiKeyFile = osConfig.sops.secrets."cliproxyapi/api-key".path;
+        baseUrlFile = osConfig.sops.secrets."cliproxyapi/base-url".path;
+      }
+      // args
+    );
   gatewayProvider = {
     env = [ "CLIPROXYAPI_API_KEY" ];
     package = "@opencode/ai/providers/openai-compatible/responses";
@@ -26,7 +31,10 @@ let
     };
   };
   cfg = config.programs.agents.opencode;
-  opencode = gatewayPackage cfg.package "opencode";
+  # The binary behind opencode's claude-agent provider; it reads no Claude Code settings or hooks.
+  claude = gateway { } pkgs.claude-code "claude";
+  # The launcher sets OPENCODE_CLAUDE_PATH, so a server a CLI starts finds claude too.
+  opencode = gateway { claudePath = lib.getExe claude; } cfg.package "opencode";
   cliConfig = lib.importJSON ./config/cli.json;
   mcpServers =
     lib.mapAttrs (_: command: {
@@ -120,7 +128,7 @@ in
         text = builtins.toJSON cliConfig;
         force = true;
       };
-      # Stands in for T3's PR watch; opencode loads every file in plugins/.
+      # PR watch; opencode loads every file in plugins/.
       "opencode/plugins/pr-watch.ts" = {
         source = ./plugins/pr-watch.ts;
         force = true;

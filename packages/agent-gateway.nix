@@ -4,6 +4,8 @@
   apiKeyFile,
   baseUrlFile,
   mcpApiKeyFile,
+  # The claude binary for opencode's claude-agent provider; only the opencode launcher sets it.
+  claudePath ? null,
 }:
 package: client:
 let
@@ -62,24 +64,8 @@ let
   launcher = pkgs.writeShellScript "${program}-gateway" ''
     set -euo pipefail
     ${lib.optionalString (client == "claude") ''
-      # Nix owns Claude Code. Its updater would install a native build into
-      # ~/.local/bin, which precedes the Nix profile on PATH.
+      # Nix owns the binary; opencode's claude-agent provider runs it.
       export DISABLE_AUTOUPDATER=1
-      case "''${1:-}" in
-        install|update|upgrade)
-          printf 'Claude Code is managed by Nix; update it through wave-os.\n' >&2
-          exit 1
-          ;;
-      esac
-    ''}
-    ${lib.optionalString (client == "antigravity") ''
-      # Nix owns Antigravity CLI and its binary, just like the other agent CLIs.
-      case "''${1:-}" in
-        install|update|upgrade)
-          printf 'Antigravity CLI is managed by Nix; update it through wave-os.\n' >&2
-          exit 1
-          ;;
-      esac
     ''}
     case "''${1:-}" in
       --version|-V|-v|--help|-h|--completions|completion|completions)
@@ -103,11 +89,6 @@ let
       printf 'Agent gateway requires a client key and HTTPS base URL in SOPS.\n' >&2
       exit 1
     fi
-    ${lib.optionalString (client == "antigravity") ''
-      # Antigravity appends /v1beta and sends the key as X-Goog-Api-Key.
-      export GEMINI_API_KEY="$CLIPROXYAPI_API_KEY"
-      export GOOGLE_GEMINI_BASE_URL="$CLIPROXYAPI_BASE_URL"
-    ''}
     ${lib.optionalString (client == "claude") ''
       export ANTHROPIC_BASE_URL="$CLIPROXYAPI_BASE_URL"
       export ANTHROPIC_AUTH_TOKEN="$CLIPROXYAPI_API_KEY"
@@ -117,6 +98,9 @@ let
       # With a gateway token Claude Code writes 5-minute cache entries, which
       # expire during ordinary pauses and force full prompt rewrites.
       export ENABLE_PROMPT_CACHING_1H=1
+    ''}
+    ${lib.optionalString (client == "opencode" && claudePath != null) ''
+      export OPENCODE_CLAUDE_PATH=${lib.escapeShellArg claudePath}
     ''}
     ${lib.optionalString (client == "opencode") ''
       # Inline config is loaded after project config. Keep repo MCP entries for
@@ -145,17 +129,6 @@ let
         export OPENCODE_CONFIG="$models"
       fi
     ''}
-    ${lib.optionalString (client == "codex") ''
-      base_url=$(${lib.getExe pkgs.jq} -n --arg url "$CLIPROXYAPI_BASE_URL/v1" '$url')
-      exec ${lib.getExe package} \
-        -c 'model_provider="cliproxy"' \
-        -c 'model_providers.cliproxy.name="CLIProxyAPI"' \
-        -c "model_providers.cliproxy.base_url=$base_url" \
-        -c 'model_providers.cliproxy.env_key="CLIPROXYAPI_API_KEY"' \
-        -c 'model_providers.cliproxy.wire_api="responses"' \
-        -c 'model_providers.cliproxy.requires_openai_auth=false' \
-        -c 'model_providers.cliproxy.supports_websockets=true' "$@"
-    ''}
     exec ${lib.getExe package} "$@"
   '';
 in
@@ -172,7 +145,7 @@ pkgs.runCommand "${package.pname}-${package.version}-gateway"
     mkdir -p $out/bin
     ln -s ${package}/bin/* $out/bin/
     rm $out/bin/${program}
-    # A copy, not a link: T3 looks for Antigravity's harness next to the real path.
+    # A copy, not a link.
     cp ${launcher} $out/bin/${program}
     if [ -d ${package}/share ]; then
       ln -s ${package}/share $out/share

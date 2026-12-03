@@ -5,7 +5,7 @@
 [`c1c8a8c`](https://github.com/cloudflare/security-audit-skill/tree/c1c8a8c1471069fb0e188eeaff69b8e8db6564a8/skills/security-audit),
 reformatted by the repository formatter, with audit runs moved from
 `~/security-audit-skill/` to the directory the agent instructions give for
-temporary work files, and with added Codex metadata in `agents/openai.yaml`.
+temporary work files.
 
 MIT License
 

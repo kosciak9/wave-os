@@ -5,7 +5,7 @@ and `skills/leaving-pr-comments` are adapted from `tstack`
 (https://github.com/t3dotgg/tstack), branch `main` as inspected on 2026-10-26,
 then rewritten for a shared, cross-repository skill set: the merge method, merge
 gate, PR language, checks, and branch-freshness rules are discovered at runtime
-from each repository instead of being hardcoded, and T3 Code tool names replace
+from each repository instead of being hardcoded, and OpenCode tool names replace
 the bundled `pr-wait` watcher. The upstream `file-pr`, `council`, `modernize`,
 and `takeover` skills are not included.
 

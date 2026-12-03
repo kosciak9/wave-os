@@ -3,8 +3,7 @@
 `skills/prototype` is vendored from `skills`
 (https://github.com/emilkowalski/skills), commit
 [`64eb3de`](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/prototype),
-reformatted by the repository formatter, with added Codex metadata in
-`agents/openai.yaml`.
+reformatted by the repository formatter.
 
 MIT License
 

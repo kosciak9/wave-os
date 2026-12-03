@@ -3,8 +3,7 @@
 `skills/improve` is vendored from `improve` (https://github.com/shadcn/improve),
 commit
 [`cac56e1`](https://github.com/shadcn/improve/tree/cac56e1ebd3c279aa9153616cfeac7b174ab90f9/skills/improve),
-reformatted by the repository formatter, with added Codex metadata in
-`agents/openai.yaml`.
+reformatted by the repository formatter.
 
 MIT License
 

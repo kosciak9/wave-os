@@ -74,8 +74,6 @@ in
     ../../modules/home/neovim
     ../../modules/home/opencode
     ../../modules/home/opencode/desktop.nix
-    ../../modules/home/t3code
-    ../../modules/home/t3code/desktop.nix
     ../../modules/home/starship
     ../../modules/home/vicinae
     ../../modules/home/zoxide

@@ -28,8 +28,6 @@ let
       runHook postInstall
     '';
   };
-  claudeDirectory =
-    config.home.sessionVariables.CLAUDE_CONFIG_DIR or "${config.home.homeDirectory}/.claude";
   mcpCommand = [
     (lib.getExe cuaDriver)
     "mcp"
@@ -38,11 +36,9 @@ let
   ];
 in
 {
-  options.programs.agents.cua.enable =
-    lib.mkEnableOption "CUA desktop integrations for agent harnesses"
-    // {
-      default = pkgs.stdenv.hostPlatform.isLinux;
-    };
+  options.programs.agents.cua.enable = lib.mkEnableOption "CUA desktop integrations for agents" // {
+    default = pkgs.stdenv.hostPlatform.isLinux;
+  };
 
   config = lib.mkIf config.programs.agents.cua.enable {
     programs.agents.mcpServers.cua-driver = mcpCommand;
@@ -50,10 +46,6 @@ in
     home = {
       file = {
         ".agents/skills/cua-driver".source = cuaSkills;
-        "claude-cua-driver-skill" = {
-          source = cuaSkills;
-          target = "${claudeDirectory}/skills/cua-driver";
-        };
       };
     };
   };

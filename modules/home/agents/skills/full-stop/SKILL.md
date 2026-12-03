@@ -4,7 +4,7 @@ description:
   Takes an agreed change to a pull request that is ready for the user to merge,
   without merging it. Use only when the user explicitly asks for it - 'full
   stop', 'doprowadź do gotowego PR-a', 'przygotuj do zmergowania, ale nie
-  merguj'. Needs OpenCode or T3 Code.
+  merguj'. Needs OpenCode.
 ---
 
 # Full Stop
