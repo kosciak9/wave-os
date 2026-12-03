@@ -1,7 +1,7 @@
 # The personal half of the opencode settings, the same on every machine that runs opencode for
 # kosciak: wave-os hosts and AV coordinators. The machine adds its half, the providers and MCP
 # servers, as ~/.config/opencode/opencode.json; opencode reads that first and this
-# opencode.jsonc over it. Hosts select model defaults without requiring the same providers on AV.
+# opencode.jsonc over it. Hosts may still override the model defaults below.
 {
   config,
   lib,
@@ -24,15 +24,17 @@ let
 in
 {
   options.programs.agents.opencode = {
+    # Main sessions spend the Claude subscription, on wave-os and AV alike; AV coordinators
+    # connect the Claude Agent provider themselves.
     defaultModel = lib.mkOption {
       type = lib.types.str;
-      default = "cliproxy/morph/kimik31";
+      default = "claude-agent/opus";
       description = "Default provider/model for new OpenCode sessions.";
     };
     providerConfig = lib.mkOption {
       type = lib.types.attrs;
       default = {
-        cliproxy.models."morph/kimik31".settings.reasoningEffort = "medium";
+        claude-agent.models.opus.settings.effort = "high";
       };
       description = "Provider and per-model defaults; explicit session variants override these settings.";
     };

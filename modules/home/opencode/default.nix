@@ -107,15 +107,6 @@ in
   };
 
   config = {
-    # Spend the Claude subscription on wave-os main sessions. AV keeps settings.nix's
-    # Morph defaults, so it does not need the Claude Agent provider.
-    programs.agents.opencode = {
-      defaultModel = "claude-agent/opus";
-      providerConfig = {
-        claude-agent.models.opus.settings.effort = "high";
-      };
-    };
-
     home.packages = [
       opencode
       pkgs.opencode-rescue
