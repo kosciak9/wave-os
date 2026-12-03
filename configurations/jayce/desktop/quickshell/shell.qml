@@ -24,18 +24,19 @@ ShellRoot {
         id: waveUpdate
     }
 
-    readonly property bool t3Focused: {
+    readonly property bool opencodeFocused: {
         const window = ToplevelManager.activeToplevel
-        const appId = window ? String(window.appId).toLowerCase() : ""
-        return appId === "t3code" || appId === "com.t3tools.t3code"
+        return window !== null && String(window.appId).toLowerCase() === "ai.opencode.desktop"
     }
 
-    onT3FocusedChanged: {
-        if (!t3Focused) return
-        notifications.clearApp("t3code")
-        notifications.clearApp("com.t3tools.t3code")
-        notifications.clearApp("t3 code (beta)")
-        notifications.clearApp("t3 code")
+    onOpencodeFocusedChanged: {
+        if (!opencodeFocused) return
+        // The desktop app does not withdraw its notifications when you open the session. Its desktop
+        // entry is ai.opencode.desktop.desktop; depending on how Electron passes it, appKey makes it
+        // ai.opencode.desktop or ai.opencode, and without one the app name opencode is the key.
+        notifications.clearApp("ai.opencode")
+        notifications.clearApp("ai.opencode.desktop")
+        notifications.clearApp("opencode")
     }
 
     readonly property bool slackFocused: {

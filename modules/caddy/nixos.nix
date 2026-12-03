@@ -1,8 +1,7 @@
-# This host's tailnet-only name, <host>.wave.exposed, serving T3 Code through Caddy with
-# Cloudflare DNS-01 certificates. Hosts add further sites through services.caddy.extraConfig.
+# Caddy for this host's tailnet-only name, <host>.wave.exposed, with Cloudflare DNS-01
+# certificates. Hosts add sites through services.caddy.extraConfig.
 {
   config,
-  lib,
   pkgs,
   ...
 }:
@@ -43,27 +42,11 @@ in
         }
       }
     '';
-    extraConfig = ''
-      https://${name} {
-        tls {
-          dns cloudflare {env.CLOUDFLARE_API_TOKEN}
-          resolvers 1.1.1.1
-        }
-        @outside not remote_ip 127.0.0.1 ::1 100.64.0.0/10 fd7a:115c:a1e0::/48
-        respond @outside 403
-        reverse_proxy 127.0.0.1:3773
-      }
-    '';
   };
 
   # Local clients (agents, Alfred) reach this host's sites over loopback, independent of its
   # tailnet address.
   networking.hosts."127.0.0.1" = [ name ];
-
-  # Through Caddy, so a certificate that cannot be renewed fails the check too.
-  wave.health.checks.t3code = ''
-    ${lib.getExe pkgs.curl} -q -fsS --max-time 3 https://${name}/.well-known/t3/environment >/dev/null
-  '';
 
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 443 ];
 }

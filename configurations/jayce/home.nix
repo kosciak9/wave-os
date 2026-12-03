@@ -457,18 +457,18 @@ in
     };
     wave-caffeinate-agents = {
       Unit = {
-        Description = "Caffeinate while T3 Code agents run";
+        Description = "Caffeinate while opencode sessions run";
         After = [
           "wayland-session-waitenv.service"
-          "t3code.service"
+          "opencode.service"
         ];
         PartOf = [ sessionTarget ];
         ConditionEnvironment = "WAYLAND_DISPLAY";
       };
       Service = {
         ExecStart = "${lib.getExe pkgs.wave} caffeinate agents";
-        # t3 issues the read-only token for the local orchestration API.
-        Environment = [ "PATH=${lib.makeBinPath [ pkgs.t3code-cli ]}" ];
+        # curl asks the local opencode server which sessions run.
+        Environment = [ "PATH=${lib.makeBinPath [ pkgs.curl ]}" ];
         Restart = "always";
         RestartSec = 10;
       };

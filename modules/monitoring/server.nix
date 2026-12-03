@@ -7,7 +7,7 @@ let
     "jayce"
     "zilean"
   ];
-  # Linux T3 Code hosts with process-exporter.
+  # Linux agent hosts (opencode) with process-exporter.
   processHosts = [
     "jayce"
     "zilean"

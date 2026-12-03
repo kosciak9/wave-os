@@ -1,7 +1,12 @@
 # The Home Manager opencode server (unit `opencode`, `programs.agents.opencode.server.enable`) for
 # the desktop and mobile apps, at <host>.wave.exposed:14096 and opencode.<host>.wave.exposed.
 # The server asks for its own password; Caddy adds TLS and keeps it to the tailnet.
-{ config, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   name = "${config.networking.hostName}.wave.exposed";
@@ -24,6 +29,14 @@ in
       # The default port of the server's channel.
       reverse_proxy 127.0.0.1:49374
     }
+  '';
+
+  # Through Caddy, so a certificate that cannot be renewed fails the check too. The server asks
+  # for a password, so any answer below 500 means Caddy reached it; Caddy itself answers 502 when
+  # the server is down.
+  wave.health.checks.opencode = ''
+    code=$(${lib.getExe pkgs.curl} -q -sS --max-time 3 --output /dev/null --write-out '%{http_code}' https://opencode.${name}/)
+    [ "$code" -ge 200 ] && [ "$code" -lt 500 ]
   '';
 
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 14096 ];
