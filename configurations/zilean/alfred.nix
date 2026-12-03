@@ -71,6 +71,15 @@ in
         unitConfig.RequiresMountsFor = config.users.users.alfred.home;
       };
       home-manager-alfred.unitConfig.RequiresMountsFor = config.users.users.alfred.home;
+      alfred-opencode-service-acl.serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${pkgs.acl}/bin/setfacl -m u:alfred:r-- /home/kosciak/.config/opencode/service.json";
+      };
+    };
+
+    paths.alfred-opencode-service-acl = {
+      wantedBy = [ "multi-user.target" ];
+      pathConfig.PathChanged = "/home/kosciak/.config/opencode/service.json";
     };
 
     # His services and rootless containers all run in his user slice. Its MemoryLow keeps his
@@ -89,6 +98,9 @@ in
       };
     };
 
+    # His opencode bridge signs in to kosciak's opencode server with the password in its service
+    # file, which alfred may read. opencode replaces that file on every change, which drops the
+    # ACL, so a path unit (below) applies it again.
     # His Obsidian bridge edits the vault Syncthing keeps in kosciak's home: alfred may only pass
     # through to it, and files either of them creates stay editable by the other. A chmod narrows
     # the mask, so zilean's Syncthing ignores permissions in this folder (set at runtime); m::
@@ -96,6 +108,7 @@ in
     tmpfiles.rules = [
       "a+ /home/kosciak - - - - u:alfred:--x"
       "a+ /home/kosciak/Documents - - - - u:alfred:--x"
+      "a+ /home/kosciak/.config/opencode/service.json - - - - u:alfred:r--"
       "A+ /home/kosciak/Documents/zk - - - - u:alfred:rwX,u:kosciak:rwX,m::rwX,d:u:alfred:rwX,d:u:kosciak:rwX,d:g::---"
     ];
   };

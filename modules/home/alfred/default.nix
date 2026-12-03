@@ -174,6 +174,26 @@ let
         builtins.fromJSON (builtins.readFile ../../../packages/twikit-x-mcp/tools.json)
       );
     };
+    # Zilean's own opencode server: its sessions and automations. Alfred reads, launches and
+    # messages sessions; answering their questions and permission requests stays with the owner.
+    opencode = {
+      port = 18104;
+      command = lib.getExe opencodeMcp;
+      tools = [
+        "opencode_project_list"
+        "opencode_session_list"
+        "opencode_session_search"
+        "opencode_session_read"
+        "opencode_session_launch"
+        "opencode_session_send"
+        "opencode_session_wait"
+        "opencode_session_interrupt"
+        "opencode_pending"
+        "opencode_automation_list"
+        "opencode_automation_create"
+        "opencode_automation_delete"
+      ];
+    };
     # The owner's account, linked as a companion device; the server cannot send. WhatsApp
     # delivers messages only to a connected device, so the server runs before the first call.
     whatsapp = {
@@ -277,29 +297,6 @@ let
       "describe_schema"
       "get_file"
     ];
-    # Scheduled tasks on zilean's T3 Code and the threads their runs leave, also on the
-    # environments linked there (`environmentId`); Alfred signs in with `/mcp_login t3`.
-    # Linking and unlinking stay with the owner: T3 asks for them in a thread's card.
-    # Alfred signs in from outside any thread, and T3 refuses it the tools that act as the
-    # calling thread (delegate_task, task_*): it starts agents as threads of their own.
-    t3.tools = [
-      "list_scheduled_tasks"
-      "schedule_task"
-      "delete_scheduled_task"
-      "run_scheduled_task_now"
-      "t3_project_list"
-      "t3_thread_list"
-      "t3_thread_read"
-      "t3_thread_search"
-      "t3_thread_interrupt"
-      "t3_thread_launch"
-      "t3_thread_send"
-      "t3_thread_wait"
-      "t3_pending_request"
-      "t3_environment_links"
-      "t3_environment_read"
-      "orchestrator_capabilities"
-    ];
     scape.tools = [
       "editEmailBody"
       "evaluate"
@@ -380,9 +377,6 @@ let
     lightpandaPort
     gotenbergPort
     recordingProxyPort
-    # Caddy, for T3 at zilean.wave.exposed: the container copies the host's /etc/hosts, which
-    # points that name at loopback (modules/caddy/nixos.nix).
-    443
   ];
 
   # Gotenberg renders attachments the model cannot read to PDF. It has no way out: an internal
@@ -575,6 +569,15 @@ let
   sandboxImage = "localhost/wave-os/alfred-sandbox:${
     builtins.substring 11 32 sandboxContext.outPath
   }";
+  # Reads the owner's opencode password at every call; alfred may read that one file
+  # (configurations/zilean/alfred.nix).
+  opencodeMcp = pkgs.writeShellApplication {
+    name = "alfred-opencode-mcp";
+    text = ''
+      exec env -i HOME="$HOME" PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1 \
+        ${python}/bin/python ${./opencode_mcp.py} /home/kosciak/.config/opencode/service.json
+    '';
+  };
   sandboxMcp = pkgs.writeShellApplication {
     name = "alfred-sandbox-mcp";
     runtimeInputs = [
@@ -695,15 +698,21 @@ let
 
   '';
 
-  t3Guidance = ''
-    Agenci, których uruchamiasz przez t3_thread_launch, pracują w osobnym, programistycznym
-    świecie: na kilku współpracujących maszynach, każdy w repozytorium swojego projektu. Mają
+  opencodeGuidance = ''
+    Agenci, których uruchamiasz przez opencode_session_launch, pracują w osobnym,
+    programistycznym świecie: każdy w repozytorium swojego projektu na zilean. Mają
     już załadowaną konfigurację z wave-os, czyli swoje instrukcje, skille i tryby pracy, takie
     jak full stop, ale nie widzą Slacka, poczty, twoich skilli ani pamięci. Zlecenie pisz więc
     jako samowystarczalny brief produktowy: dokładny problem z faktami, które sam zebrałeś ze
     źródeł, cel i kryteria odbioru, ograniczenia oraz tryb pracy. Nie odsyłaj ich do swoich
     źródeł, nie każ im szukać ani czytać workflow, które już znają, i nie narzucaj
     implementacji: przełożenie problemu na kod należy do nich.
+
+    Katalog projektu bierz z opencode_project_list, a model podawaj jawnie (domyślny to
+    cliproxy/morph/kimik31#medium). Na wynik czekaj opencode_session_wait. Pytania i prośby
+    o uprawnienia, które czekają na właściciela (opencode_pending), należą do niego: nie
+    odpowiadasz na nie, tylko mu o nich mówisz. Harmonogram (opencode_automation_create)
+    wysyła polecenie do istniejącej sesji, więc pracy cyklicznej przydziel osobną sesję.
 
   '';
 
@@ -786,7 +795,7 @@ let
   # Alfred himself only talks and delegates: the MCP servers belong to his workers.
   frontGuidance = ''
     Jesteś rozmówcą: odpowiadasz szybko i zwięźle. Sam nie sięgasz do źródeł ani usług
-    (poczta, kalendarz, Slack, notatki, CRM, T3, sieć i inne MCP): masz tę rozmowę, swoją
+    (poczta, kalendarz, Slack, notatki, CRM, opencode, sieć i inne MCP): masz tę rozmowę, swoją
     pamięć, skille i pliki z czatu. Wszystko inne robi pracownik w tle, którego uruchamiasz
     narzędziem subagent (agent general); kilka niezależnych spraw możesz dać kilku pracownikom
     naraz albo jednemu, który sam podzieli pracę. Pracownik nie widzi tej rozmowy, więc zadanie
@@ -820,13 +829,13 @@ let
 
     Uprząż pilnuje źródeł za ciebie. Kalendarz budzi cię o 7:00 z planem dnia oraz na początku
     i na końcu każdego wpisu z godziną. Nowe nieprzeczytane maile (Gmail, Proton), wiadomości ze
-    Slacka, cudze wiadomości z WhatsAppa, sesje T3, które się skończyły albo czekają na
+    Slacka, cudze wiadomości z WhatsAppa, sesje opencode, które się skończyły albo czekają na
     właściciela, i cudze zmiany w Anytype uprząż dopisuje do rozmowy po cichu, w blokach <source>,
     bez budzenia cię. O 9:00, 13:00 i 18:00 budzi cię na przegląd: zajmij się tym, co od
     poprzedniego przeglądu przyszło ze źródeł, i otwartymi sprawami, które zebrał strażnik, osobny
     agent pilnujący spraw z rozmowy i twojego notatnika. Strażnik ustawia ci też pobudki w tych
     sprawach; widzisz je wśród pobudek z etykietą guard, a kalendarza z etykietą kalendarz. Nie
-    zakładaj więc własnych cyklicznych kontroli poczty, Slacka, WhatsAppa, T3, Anytype ani
+    zakładaj więc własnych cyklicznych kontroli poczty, Slacka, WhatsAppa, opencode, Anytype ani
     kalendarza.
 
     Gdy właściciel chce, żebyś pilnował czegoś, czego żadne źródło nie przynosi (mecze drużyny,
@@ -890,7 +899,7 @@ let
         "właścicielowi (alert, faktura, powiadomienie), nie jest otwartą sprawą, dopóki"
         "właściciel nie poprosi o działanie. Nie są nią też: pytanie właściciela, na które Alfred"
         "już odpowiedział, nawet odmownie; to, na co pracownik trafił przy okazji, a o co nikt nie"
-        "prosił; stałe polecenia i dawne harmonogramy; sesje T3 i PR-y, które właściciel widzi sam."
+        "prosił; stałe polecenia i dawne harmonogramy; sesje opencode i PR-y, które właściciel widzi sam."
         "Sprawa, którą właściciel odłożył, wraca na czas, który sam wskazał; ta, którą zbył albo"
         "zamknął, jest zamknięta. Pomiń sprawy zamknięte. Każda sprawa w jednej linii:"
         "czego dotyczy, od kiedy wisi i jaki był ostatni ruch. Bez wstępu i komentarza; jeśli nic"
@@ -966,7 +975,6 @@ let
     			headers: { Authorization: `Bearer ''${process.env.SLACK_MIRROR_MCP_TOKEN}` },
     		},
     		lightpanda: { url: "http://127.0.0.1:${toString lightpandaPort}/mcp" },
-    		t3: { url: "https://zilean.wave.exposed/mcp", oauth: true },
             scape: { url: "https://api.v2.scape.app/mcp", oauth: true },
             cal: { url: "https://mcp.cal.com/mcp", oauth: true },
     	},
@@ -977,7 +985,7 @@ let
         builtins.toJSON (
           workerGuidance
           + proactivityGuidance
-          + t3Guidance
+          + opencodeGuidance
           + mailGuidance
           + webGuidance
           + xGuidance

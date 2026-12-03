@@ -1,7 +1,7 @@
 // Alfred's sources, which house-agents reads on its own every few minutes
 // (`config.sources`), inlined into house-agents.config.ts. The calendar wakes
 // Alfred: at 7:00 with the day's plan and at the start and end of every timed
-// entry. Unread mail, Slack messages, others' WhatsApp messages, T3 sessions
+// entry. Unread mail, Slack messages, others' WhatsApp messages, opencode sessions
 // that ended or wait for the owner, and others' changes in Anytype that
 // arrive after a source's first read come into the conversation as notes,
 // without waking him; what was
@@ -238,50 +238,38 @@ const whatsapp = async ({ call, cursor, now }: Read): Promise<Update> => {
 	};
 };
 
-type T3Thread = {
-	threadId: string;
-	title?: string;
-	status: string;
-	updatedAt?: string;
-	pullRequests?: { url: string; state?: string }[];
-};
-// A run that ended, or waits for the owner, is news; one still running is not yet.
-const T3_STATUS: Record<string, string> = {
-	completed: "skończona",
+type OpenCodeSession = { id: string; title?: string; status: string; directory?: string; updated?: string };
+// A run that ended or failed, or waits for the owner, is news; one still running is not yet.
+const OPENCODE_STATUS: Record<string, string> = {
+	succeeded: "skończona",
 	failed: "nieudana",
-	interrupted: "przerwana",
-	cancelled: "anulowana",
 	waiting: "czeka na odpowiedź",
 };
-// Threads of zilean's T3 whose latest run ended or waits; those the owner
-// settled or snoozed are his already. Each thread is noted once per status,
-// however many runs it takes, so Alfred knows what the owner worked on. The
-// owner runs and watches his T3 sessions himself, so none of them wakes Alfred.
-const t3 = async ({ call, cursor, now }: Read): Promise<Update> => {
-	const { threads = [] } = JSON.parse(
-		await call("t3", "t3_thread_list", {
-			allProjects: true,
+// Top-level sessions of zilean's opencode (not archived, no subagents) whose latest run ended
+// or waits. Each session is noted once per status, however many runs it takes, so Alfred knows
+// what the owner worked on. The owner runs and watches his sessions himself, so none of them
+// wakes Alfred.
+const opencode = async ({ call, cursor, now }: Read): Promise<Update> => {
+	const sessions = (
+		JSON.parse(
 			// The most a call gives: one that needs the owner must not drop out.
-			limit: 100,
-			settled: false,
-			snoozed: false,
-			statuses: Object.keys(T3_STATUS),
-		}),
-	) as { threads?: T3Thread[] };
-	const sessions = threads.map((thread) => ({
-		thread,
-		id: `${thread.threadId}:${thread.status}`,
-		at: Date.parse(thread.updatedAt ?? "") || now,
-		open: (thread.pullRequests ?? []).filter((pr) => pr.state === "open").map((pr) => pr.url),
-	}));
-	const line = ({ thread, open }: (typeof sessions)[number]) =>
-		`„${clip(thread.title ?? "", 120)}”: ${T3_STATUS[thread.status] ?? thread.status} (wątek ${thread.threadId}${open.length ? `, otwarte PR: ${open.join(", ")}` : ""})`;
+			(await call("opencode", "opencode_session_list", { state: "all", limit: 100 })) || "[]",
+		) as OpenCodeSession[]
+	)
+		.filter((session) => session.status in OPENCODE_STATUS)
+		.map((session) => ({
+			session,
+			id: `${session.id}:${session.status}`,
+			at: Date.parse(session.updated ?? "") || now,
+		}));
+	const line = ({ session }: (typeof sessions)[number]) =>
+		`„${clip(session.title ?? "", 120)}”: ${OPENCODE_STATUS[session.status]} (sesja ${session.id}${session.directory ? `, ${session.directory}` : ""})`;
 	const seen = seenOf(cursor);
 	// What is listed at first is no news.
 	if (!seen) return { cursor: { since: now, seen: sessions.map((session) => session.id).slice(-SEEN) } };
 	const { added, cursor: next } = fresh(seen, sessions);
 	const lines = sessions.filter((session) => added.includes(session.id)).map((session) => `- ${line(session)}`);
-	return { cursor: next, notes: lines.length ? [`Sesje T3:\n${lines.join("\n")}`] : [] };
+	return { cursor: next, notes: lines.length ? [`Sesje opencode:\n${lines.join("\n")}`] : [] };
 };
 
 type AnytypeObject = { id: string; name?: string; type?: string; properties?: { last_modified_by?: string; last_modified_date?: string } };
@@ -329,6 +317,6 @@ const sources = {
 	proton: { everyMinutes: 5, poll: proton },
 	slack: { everyMinutes: 5, poll: slack },
 	whatsapp: { everyMinutes: 5, poll: whatsapp },
-	t3: { everyMinutes: 5, poll: t3 },
+	opencode: { everyMinutes: 5, poll: opencode },
 	anytype: { everyMinutes: 10, poll: anytype },
 };
