@@ -125,11 +125,6 @@ in
         source = ./plugins/pr-watch.ts;
         force = true;
       };
-      # Lets sessions message and wait on each other.
-      "opencode/plugins/session-messages.ts" = {
-        source = ./plugins/session-messages.ts;
-        force = true;
-      };
       # Compacts idle sessions, except archived ones.
       "opencode/plugins/idle-compaction.ts" = {
         source = ./plugins/idle-compaction.ts;
