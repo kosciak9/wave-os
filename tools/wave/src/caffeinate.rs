@@ -15,8 +15,8 @@ use zbus::blocking::Connection;
 const UNIT: &str = "wave-caffeinate.service";
 const INHIBITOR_WHO: &str = "wave-caffeinate";
 const JOB_TIMEOUT: Duration = Duration::from_secs(15);
-const T3_SHELL: &str = "http://127.0.0.1:3773/api/orchestration/shell";
-/// Well inside the 15-minute idle timeout; each read is a 2-3 MB snapshot.
+const OPENCODE_ACTIVE: &str = "http://127.0.0.1:49374/api/session/active";
+/// Well inside the 15-minute idle timeout.
 const AGENTS_POLL: Duration = Duration::from_secs(60);
 
 #[derive(Subcommand)]
@@ -33,7 +33,7 @@ pub enum Command {
     /// Hold the sleep inhibitor; run by wave-caffeinate.service
     #[command(hide = true)]
     Hold,
-    /// Turn caffeinate on while T3 Code agents run; run by wave-caffeinate-agents.service
+    /// Turn caffeinate on while opencode sessions run; run by wave-caffeinate-agents.service
     #[command(hide = true)]
     Agents,
 }
@@ -87,13 +87,13 @@ pub fn run(command: Command) -> Result<i32> {
     Ok(0)
 }
 
-/// A manual change decides caffeinate until the current agent runs end.
+/// A manual change decides caffeinate until the running sessions end.
 fn change_by_hand(manager: &SystemdManagerProxyBlocking<'static>, start: bool) -> Result<()> {
     write_owner(&owner_path()?, Owner::Hand)?;
     change(manager, start)
 }
 
-/// Who decided caffeinate's state while T3 agents run. The record lives in the
+/// Who decided caffeinate's state while agents run. The record lives in the
 /// runtime directory, so daemon restarts and a new session keep it; the daemon
 /// clears it once it sees no run.
 #[derive(Clone, Copy, PartialEq)]
@@ -124,9 +124,9 @@ fn write_owner(path: &Path, owner: Owner) -> Result<()> {
     std::fs::write(path, owner).context("cannot record the caffeinate owner")
 }
 
-/// Keeps caffeinate on while any T3 run is active, unless it was already on
-/// when they began or someone changed it by hand since. Each poll derives the
-/// action from the runs, the owner record and the unit, so nothing is lost
+/// Keeps caffeinate on while any opencode session is running, unless it was
+/// already on when they began or someone changed it by hand since. Each poll
+/// derives the action from the sessions, the owner record and the unit, so nothing is lost
 /// when this daemon or the session restarts.
 fn follow_agents(
     bus: &Connection,
@@ -137,9 +137,8 @@ fn follow_agents(
         .path(manager.load_unit(UNIT)?)?
         .cache_properties(zbus::proxy::CacheProperties::No)
         .build()?;
-    let mut token = None;
     loop {
-        match agents_running(&mut token) {
+        match agents_running() {
             Ok(true) => {
                 let owner = read_owner(&owner_path)?;
                 // Ending the session stops caffeinate; the agents still own it after.
@@ -147,7 +146,7 @@ fn follow_agents(
                     // Recorded first, so a failed start is retried after a restart.
                     write_owner(&owner_path, Owner::Agents)?;
                     change(manager, true)?;
-                    eprintln!("wave caffeinate: on while T3 agents run");
+                    eprintln!("wave caffeinate: on while opencode sessions run");
                 }
             }
             Ok(false) => {
@@ -155,23 +154,20 @@ fn follow_agents(
                     // Cleared only after the stop, so a failed one is retried.
                     if owner == Owner::Agents {
                         change(manager, false)?;
-                        eprintln!("wave caffeinate: off, no T3 agent is running");
+                        eprintln!("wave caffeinate: off, no opencode session is running");
                     }
                     std::fs::remove_file(&owner_path)?;
                 }
             }
-            Err(error) => eprintln!("wave caffeinate: cannot read T3 runs: {error:#}"),
+            Err(error) => eprintln!("wave caffeinate: cannot read opencode sessions: {error:#}"),
         }
         std::thread::sleep(AGENTS_POLL);
     }
 }
 
-/// Any thread with an active run counts, including subagents and archived threads.
-fn agents_running(issued: &mut Option<String>) -> Result<bool> {
-    let token = match issued {
-        Some(token) => token.clone(),
-        None => issued.insert(issue_t3_token()?).clone(),
-    };
+/// Any session the server reports as running counts, subagents included.
+fn agents_running() -> Result<bool> {
+    let password = opencode_password()?;
     let mut child = Process::new("curl")
         .args([
             "-q",
@@ -179,14 +175,12 @@ fn agents_running(issued: &mut Option<String>) -> Result<bool> {
             "--show-error",
             "--max-time",
             "20",
-            // The token travels on stdin, never in the argument list.
+            // The password travels on stdin, never in the argument list.
             "--config",
             "-",
-            "--header",
-            "x-t3-orchestration-protocol: 2",
             "--write-out",
             "\n%{http_code}",
-            T3_SHELL,
+            OPENCODE_ACTIVE,
         ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -194,61 +188,43 @@ fn agents_running(issued: &mut Option<String>) -> Result<bool> {
         .context("cannot start curl")?;
     writeln!(
         child.stdin.take().context("curl input unavailable")?,
-        "header = \"Authorization: Bearer {token}\""
+        "user = \"opencode:{password}\""
     )?;
     let output = child.wait_with_output()?;
-    ensure!(output.status.success(), "T3 Code is unreachable");
+    ensure!(output.status.success(), "opencode is unreachable");
     let split = output.stdout.iter().rposition(|&byte| byte == b'\n');
     let (body, status) = output
         .stdout
         .split_at(split.context("curl printed no status")?);
     match &status[1..] {
         b"200" => {}
-        b"401" => {
-            // Expired or revoked; the next poll issues a new one.
-            *issued = None;
-            bail!("T3 Code rejected the token");
-        }
-        other => bail!("T3 Code answered {}", String::from_utf8_lossy(other)),
+        other => bail!("opencode answered {}", String::from_utf8_lossy(other)),
     }
-    let shell: serde_json::Value = serde_json::from_slice(body).context("unreadable T3 shell")?;
-    let threads = shell["threads"]
-        .as_array()
-        .context("T3 shell lists no threads")?;
-    Ok(threads
-        .iter()
-        .any(|thread| !thread["activeRunId"].is_null()))
+    let active: serde_json::Value =
+        serde_json::from_slice(body).context("unreadable opencode answer")?;
+    let sessions = active["data"]
+        .as_object()
+        .context("opencode lists no active sessions")?;
+    Ok(!sessions.is_empty())
 }
 
-/// A read-only session the server lists under this label; it expires on its own.
-fn issue_t3_token() -> Result<String> {
-    let output = Process::new("t3")
-        .args([
-            "auth",
-            "session",
-            "issue",
-            "--scope",
-            "orchestration:read",
-            "--ttl",
-            "1d",
-            "--label",
-            "wave caffeinate",
-            "--token-only",
-        ])
-        .stderr(Stdio::inherit())
-        .output()
-        .context("cannot start t3")?;
-    ensure!(output.status.success(), "t3 could not issue a token");
-    let token = String::from_utf8(output.stdout)?.trim().to_owned();
-    // Checked here because the token is spliced into curl's configuration.
+/// The server's CLI writes the password once and every client reads it from there.
+fn opencode_password() -> Result<String> {
+    let home = std::env::var_os("HOME").context("HOME is not set")?;
+    let path = PathBuf::from(home).join(".config/opencode/service.json");
+    let service: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(&path).with_context(|| format!("cannot read {}", path.display()))?,
+    )
+    .context("unreadable opencode service file")?;
+    let password = service["password"]
+        .as_str()
+        .context("the opencode service file has no password")?;
+    // Checked here because the password is spliced into curl's configuration.
     ensure!(
-        !token.is_empty()
-            && token
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b)),
-        "t3 issued a token with unexpected characters"
+        !password.is_empty() && !password.bytes().any(|b| b"\"\\\r\n".contains(&b)),
+        "the opencode password has unexpected characters"
     );
-    Ok(token)
+    Ok(password.to_owned())
 }
 
 /// Starts or stops the unit and waits for systemd to finish the job.
