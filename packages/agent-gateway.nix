@@ -37,7 +37,8 @@ let
           (first(["opencode", "opencode-go"][] | $catalog[.].models[$id].name // empty) //
             ($id | rtrimstr("-free") | split("-") | map((.[:1] | ascii_upcase) + .[1:]) | join(" "))) |
           sub("(?i)[ -]free$"; "");
-        [$gateway[0].data[] | select((.id | type == "string") and .owned_by != "antigravity" and (.id | startswith("claude-") | not))] as $models |
+        # Morph GLM models bill per token outside the Ultra plan.
+        [$gateway[0].data[] | select((.id | type == "string") and .owned_by != "antigravity" and (.id | startswith("claude-") | not) and (.id | startswith("morph/glm") | not))] as $models |
         if ($models | length) == 0 then error("gateway lists no models") else
           {providers: {cliproxy: {models: ($models | map(
             (.id | split("/")) as $parts |
