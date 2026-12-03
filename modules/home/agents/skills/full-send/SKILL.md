@@ -5,7 +5,7 @@ description:
   input. It proves the change, reviews it with sol-loop, files the PR, babysits
   it through CI and review, and merges it. Use only when the user explicitly
   asks for it - 'full send', 'doprowadź do końca bez pytania', 'zrób i zmerguj',
-  'nie będziemy tego pilnować'. Needs OpenCode or T3 Code.
+  'nie będziemy tego pilnować'. Needs OpenCode.
 ---
 
 # Full Send
@@ -17,19 +17,15 @@ The user is not watching this thread. They will read the final message long
 after you stop. You own the work from its current state to a merged PR.
 
 This skill works in any repository, but only where a PR watch wakes you:
-OpenCode or T3 Code. It states the gates a PR must pass; you discover each
-repository's concrete conventions, commands, and language in step 0 and follow
-those instead of any default mentioned here.
+OpenCode. It states the gates a PR must pass; you discover each repository's
+concrete conventions, commands, and language in step 0 and follow those instead
+of any default mentioned here.
 
 ## Requires a PR watch
 
 This skill does not degrade to a harness without one. Before you start, confirm
-that one of these sets is available:
-
-- OpenCode: `subagent` (used by `sol-loop`) and `pr_watch` (in the `execute`
-  catalog), or `automation` where `pr_watch` is missing (see `babysit-pr`).
-- T3 Code: `link_pull_request`, `watch_pull_request`, `unwatch_pull_request`,
-  `orchestrator_capabilities`, and `delegate_task`.
+that `subagent` (used by `sol-loop`) and `pr_watch` (in the `execute` catalog),
+or `automation` where `pr_watch` is missing (see `babysit-pr`), are available.
 
 If neither is complete, stop before editing anything and tell the user in one
 short message that this skill needs a PR watch, naming what is missing. Do not
@@ -98,8 +94,7 @@ hand off instead of overriding them.
    onto the latest default branch first.
 4. **File the PR.** Open a real PR, not a draft. Title and description follow
    the conventions from step 0: lead with the problem the change solves, keep
-   the body short, and say how you proved it. Do not restate the whole diff. In
-   T3 Code, register the PR with `link_pull_request` right after creating it.
+   the body short, and say how you proved it. Do not restate the whole diff.
    Check the body and attachments for secrets and private details.
 5. **Babysit it.** Follow the `babysit-pr` skill: fix real findings and CI
    failures, get proof for each fix before pushing, rebase when the base moves.
@@ -136,8 +131,7 @@ Merge through branch protection as configured. Never bypass it.
 
 Use your harness's question tool rather than a plain message, with the PR link,
 the blocker, and options, your recommendation first, so the thread visibly waits
-instead of looking finished. That is `question` in OpenCode, `AskUserQuestion`
-in Claude Code, and `request_user_input` in Codex. Ask only when you cannot
+instead of looking finished. That is `question`. Ask only when you cannot
 continue: the change cannot be proven, the gate cannot pass for a reason you
 cannot fix, the next step is outside the grant above, the repository's rules
 forbid the remaining step, or the goal is ambiguous in a way that changes the

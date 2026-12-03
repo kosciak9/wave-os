@@ -50,32 +50,24 @@ change breaks, and note missing or pre-failing checks in the brief.
 
 Pick the reviewer once, in this order, unless the user named a model:
 
-1. GPT-6.2 Astra on high effort, the owner's choice (OpenCode:
-   `cliproxy/gpt-6.2-astra#high`; T3 Code: `codex` provider, `gpt-6-astra`).
+1. GPT-6.2 Astra on high effort, the owner's choice
+   (`cliproxy/gpt-6.2-astra#high`).
 2. Fable 5.2 on high effort (`claude-agent/claude-fable-5-2#high`).
 3. Opus 5.5 (`claude-agent/opus#high`).
 
 Skip a model that wrote the change. Keep the same reviewer for every round, and
 note it in the ledger.
 
-In OpenCode, start the reviewer with `subagent` and the model above (the brief
-keeps it read-only), and end your turn until its result wakes you. Continue
-later rounds by passing its `sessionID`, so it keeps the earlier rounds in
-context.
-
-In T3 Code, call `orchestrator_capabilities` and start the reviewer with
-`delegate_task` every round (`role: "review"`, `mode: "async"`). Save the
-`taskId`; use a new `clientRequestId` per round. `childThreadId` is storage, not
-a review target: never continue a review with `t3_thread_send`,
-`create_threads`, or `t3_thread_launch`.
+Start the reviewer with `subagent` and the model above (the brief keeps it
+read-only), and end your turn until its result wakes you. Continue later rounds
+by passing its `sessionID`, so it keeps the earlier rounds in context.
 
 Elsewhere, use a native subagent running the first of these models the harness
 offers, and keep its ID.
 
 When the reviewer does not run (a refusal, a usage limit, a `429`), continue
-with the next model in the order, and say so in the ledger; in T3 Code,
-`task_cancel` the refused delegate first. If none of them runs, report the
-blocker.
+with the next model in the order, and say so in the ledger. If none of them
+runs, report the blocker.
 
 Do not edit the scoped files while the review runs, and do not start a second
 reviewer. A timeout, error, or silence is not approval; cancel, confirm it

@@ -104,7 +104,6 @@
                 or final.deploy-rs.deploy-rs;
             deployNodes = builtins.attrNames self.deploy.nodes;
           };
-          t3code-cli = final.callPackage ./packages/t3code-cli.nix { };
           leak-scan = final.callPackage ./packages/leak-scan.nix { inherit (prev) gh; };
           # Every gh scans the PR and issue texts it publishes (packages/leak-scan.py).
           gh = final.symlinkJoin {
@@ -152,10 +151,8 @@
             inherit (inputs.claude-code.overlays.default final prev) claude-code;
             inherit (final) bashInteractive;
           }) "claude-code";
-          codex = wrapAgentHarness (final.callPackage ./packages/codex.nix { inherit prev; }) "codex";
         }
         // prev.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
-          t3code-desktop = final.callPackage ./packages/t3code-desktop.nix { };
           sendspin-player = final.callPackage ./packages/sendspin-player.nix { };
           spotifast = final.callPackage ./packages/spotifast.nix {
             spotifast = inputs.spotifast.packages.${final.stdenv.hostPlatform.system}.default;
@@ -332,8 +329,6 @@
             slack-mirror-context
             slack-mirror-image
             spotifast
-            t3code-cli
-            t3code-desktop
             openclaw-languagetool-mcp-context
             openclaw-languagetool-mcp-image
             openclaw-whisper-model

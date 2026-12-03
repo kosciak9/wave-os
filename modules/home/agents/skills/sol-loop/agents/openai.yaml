@@ -1,4 +1,0 @@
-interface:
-  display_name: "Sol Loop"
-  short_description: "Review a change with GPT-6.2 Astra until both sides agree"
-  default_prompt: "Use $sol-loop to review this change with Astra until you both agree."

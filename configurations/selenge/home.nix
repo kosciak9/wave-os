@@ -44,7 +44,7 @@ in
     ".agents/skills/earshot".source = "${earshotSkills}/earshot";
     ".agents/skills/real-sound".source = "${earshotSkills}/real-sound";
   };
-  # Only the pieces that need nothing from the wave-os hosts: no T3 Code, no model routing
+  # Only the pieces that need nothing from the wave-os hosts: no model routing
   # through cliproxy, no *.wave.exposed previews and no worktrunk.
   xdg.configFile."opencode/AGENTS.md" = {
     text = import ../../modules/home/agents/instructions [
