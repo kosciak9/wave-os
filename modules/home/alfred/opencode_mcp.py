@@ -19,7 +19,7 @@ from pydantic import Field
 
 URL = "http://127.0.0.1:49374"
 SERVICE_FILE = sys.argv[1]
-DEFAULT_MODEL = "cliproxy/morph/kimik31#medium"
+DEFAULT_MODEL = "claude-agent/opus#high"
 PAGE = 100
 # Pages of sessions looked through for a state filter, which the server does not know.
 MAX_PAGES = 5
