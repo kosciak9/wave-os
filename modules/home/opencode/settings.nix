@@ -1,10 +1,15 @@
 # The personal half of the opencode settings, the same on every machine that runs opencode for
 # kosciak: wave-os hosts and AV coordinators. The machine adds its half, the providers and MCP
 # servers, as ~/.config/opencode/opencode.json; opencode reads that first and this
-# opencode.jsonc over it.
-{ pkgs, ... }:
-
+# opencode.jsonc over it. Hosts select model defaults without requiring the same providers on AV.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
+  cfg = config.programs.agents.opencode;
   ccSafetyNet = pkgs.fetchzip {
     url = "https://registry.npmjs.org/cc-safety-net/-/cc-safety-net-2.6.15.tgz";
     hash = "sha256-s+WPxuYJePAM1BcFTlnfv8La5qMBN6x9+ukCVURqiug=";
@@ -18,9 +23,31 @@ let
   '';
 in
 {
-  xdg.configFile = {
+  options.programs.agents.opencode = {
+    defaultModel = lib.mkOption {
+      type = lib.types.str;
+      default = "cliproxy/morph/kimik31";
+      description = "Default provider/model for new OpenCode sessions.";
+    };
+    providerConfig = lib.mkOption {
+      type = lib.types.attrs;
+      default = {
+        cliproxy.models."morph/kimik31".settings.reasoningEffort = "medium";
+      };
+      description = "Provider and per-model defaults; explicit session variants override these settings.";
+    };
+  };
+
+  config.xdg.configFile = {
     "opencode/opencode.jsonc" = {
-      source = ./config/opencode.jsonc;
+      text =
+        lib.replaceStrings
+          [ "@defaultModel@" "@providerConfig@" ]
+          [
+            cfg.defaultModel
+            (builtins.toJSON cfg.providerConfig)
+          ]
+          (builtins.readFile ./config/opencode.jsonc);
       force = true;
     };
     "opencode/commands" = {

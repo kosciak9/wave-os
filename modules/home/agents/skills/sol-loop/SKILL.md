@@ -52,10 +52,11 @@ Pick the reviewer once, in this order, unless the user named a model:
 
 1. GPT-6.2 Astra on high effort, the owner's choice
    (`cliproxy/gpt-6.2-astra#high`).
-2. Fable 5.2 on high effort (`claude-agent/claude-fable-5-2#high`).
-3. Opus 5.5 (`claude-agent/opus#high`).
+2. Opus 5.5 on high effort (`claude-agent/opus#high`).
 
-Skip a model that wrote the change. Keep the same reviewer for every round, and
+Skip the session or delegate that wrote the change, not every fresh session
+using its model. A fresh read-only session is an acceptable fallback; record
+when it uses the author's model. Keep the same reviewer for every round, and
 note it in the ledger.
 
 Start the reviewer with `subagent` and the model above (the brief keeps it
