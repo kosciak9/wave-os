@@ -209,6 +209,12 @@
       wireplumber.extraConfig.default-source-volume."wireplumber.settings"."device.routes.default-source-volume" =
         0.064;
     };
+    sunshine = {
+      enable = true;
+      autoStart = true;
+      capSysAdmin = true;
+      openFirewall = true;
+    };
   };
 
   systemd = {
