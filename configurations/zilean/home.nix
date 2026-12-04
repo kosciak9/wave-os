@@ -1,5 +1,29 @@
 { pkgs, ... }:
 
+let
+  # ssh-add without a terminal: agents get the passphrase from opencode-blindfold. ssh-add asks
+  # again after a wrong passphrase, so the helper answers only the first prompt.
+  askpass = pkgs.writeShellScript "ssh-unlock-askpass" ''
+    case $1 in
+      "Bad passphrase"*)
+        echo "ssh-unlock: wrong passphrase" >&2
+        exit 1
+        ;;
+    esac
+    printf '%s\n' "$SSH_KEY_PASSPHRASE"
+  '';
+  sshUnlock = pkgs.writeShellApplication {
+    name = "ssh-unlock";
+    runtimeInputs = [ pkgs.openssh ];
+    text = ''
+      if [[ -z ''${SSH_KEY_PASSPHRASE-} ]]; then
+        echo "ssh-unlock: set SSH_KEY_PASSPHRASE to the SSH key's passphrase" >&2
+        exit 2
+      fi
+      SSH_ASKPASS=${askpass} SSH_ASKPASS_REQUIRE=force exec ssh-add "$@" </dev/null
+    '';
+  };
+in
 {
   imports = [
     ../../modules/home/agents
@@ -31,11 +55,13 @@
       ripgrep
       tesseract
       trash-cli
+      sshUnlock
     ];
   };
 
   programs = {
     home-manager.enable = true;
+    zsh.generatedCompletions.ssh-unlock = "printf '%s\\n' '#compdef ssh-unlock' '_files'";
     password-store.enable = true;
     agents = {
       cua.enable = false;
