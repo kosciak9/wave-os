@@ -211,7 +211,8 @@
     };
     sunshine = {
       enable = true;
-      autoStart = true;
+      # Started on demand: streaming is rare, so nothing runs at login.
+      autoStart = false;
       capSysAdmin = true;
       openFirewall = true;
       # Managing settings here disables editing them from Sunshine's web UI.
