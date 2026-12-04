@@ -1,30 +1,43 @@
 ---
 name: sol-loop
 description:
-  Review a change with a second model, GPT-6.2 Astra first, in a loop until both
-  sides agree, bounding rounds and scope. Use when the user says "sol loop", as
-  the review step of full-send and full-stop, before filing a PR, or after a
-  non-trivial fix - 'sol loop', 'niech Astra to sprawdzi', 'zrób review'.
+  Review a change in a loop with GPT-6.2 Sol as a bug hunter, judging every
+  finding yourself, bounding rounds and scope. Use when the user says "sol
+  loop", as the review step of full-send and full-stop, before filing a PR, or
+  after a non-trivial fix - 'sol loop', 'niech Sol to sprawdzi', 'zrób review'.
 ---
 
 # sol-loop
 
 Make the change more correct before (or after) filing a PR by having a second
-model review it in a loop. Make the smallest possible change that answers a real
-finding, and push back when the finding is wrong.
+model hunt for problems in it, round after round. Make the smallest possible
+change that answers a real finding.
+
+## The reviewer hunts, you judge
+
+The reviewer is a miner: it digs up candidates but cannot tell a rock from a
+diamond. Use it to find things, never to rank them. Its severity labels,
+priorities, confidence, tone, and any verdict carry no weight: do not let them
+raise or lower a finding, and do not stop or continue the loop because of them.
+Decide every finding's truth and severity yourself from the code. You alone
+decide whether the change is ready.
+
+Do not let the review cause scope creep. The intent set before round 1 is the
+scope: a finding outside it is a follow-up, however real, and a fix inside it
+stays the smallest one that removes the bug.
 
 ## Budget
 
-- Three rounds by default. Round 1 is a full review; later rounds look only at
-  changed code and open findings.
+- Three rounds by default. Round 1 is a full hunt; later rounds look only at
+  changed code and at whether fixes hold.
 - Extend to five only for security, permissions, auth, data loss, or
-  state/concurrency, while a blocker or should stays open with evidence, or when
-  the user asks.
-- Stop early when a round returns only nits. Declined nits and comment, doc, or
-  format-only fixes need no new round.
+  state/concurrency, while a blocker or should you confirmed stays open or its
+  fix has not been reviewed yet, or when the user asks.
+- Stop early when a round turns up nothing you rate above a nit. Declined nits
+  and comment, doc, or format-only fixes need no new round.
 - One reviewer only. The reviewer must not start subagents.
-- Keep a ledger: id, severity, outcome, and usage when the harness returns it.
-  Never invent usage numbers.
+- Keep a ledger: id, your severity, outcome, and usage when the harness returns
+  it. Never invent usage numbers.
 
 ## 1. Scope
 
@@ -50,9 +63,11 @@ change breaks, and note missing or pre-failing checks in the brief.
 
 Pick the reviewer once, in this order, unless the user named a model:
 
-1. GPT-6.2 Astra on high effort, the owner's choice
-   (`cliproxy/gpt-6.2-astra#high`).
-2. Opus 5.5 on high effort (`claude-agent/opus#high`).
+1. GPT-6.2 Sol on high effort, the owner's choice.
+2. Opus 5.5 on high effort.
+
+Take each model's ID from the harness's model list, on the provider the routing
+rules name.
 
 Skip the session or delegate that wrote the change, not every fresh session
 using its model. A fresh read-only session is an acceptable fallback; record
@@ -71,10 +86,11 @@ with the next model in the order, and say so in the ledger. If none of them
 runs, report the blocker.
 
 Do not edit the scoped files while the review runs, and do not start a second
-reviewer. A timeout, error, or silence is not approval; cancel, confirm it
-stopped, and restart with the ledger if needed.
+reviewer. A timeout, error, or silence ends nothing; cancel, confirm it stopped,
+and restart with the ledger if needed.
 
-Round brief:
+The brief asks for evidence instead of a severity or verdict, so every finding
+arrives ready to check:
 
 ```
 Review only. Do not edit, commit, push, comment on PRs, or start subagents.
@@ -83,57 +99,65 @@ checkout and its databases.
 Repo: <abs path> Base: <sha> Intent: <intent> Out of scope: <scope>
 Checks: <results>
 See: git diff <base> [-- <paths>]; git status --short (read untracked).
-Read surrounding code. Find bugs, broken callers, mismatch with intent.
-Skip style unless it hides a bug. Hold to the smallest change.
-Flag code, tests, or guards the intent does not need. Other paths, rare cases,
-small perf, extra compat: nits.
-blocker = intended case wrong. should = real bug callers will hit, in intent.
-nit = the rest.
-Reply:
-VERDICT: APPROVE or CHANGES
-S1 [blocker|should|nit] <file>:<line> <claim>. Fix: <suggestion> (stable ids)
+Read surrounding code. Hunt for bugs, broken callers, mismatch with intent,
+and code, tests or guards the intent does not need. Skip style unless it
+hides a bug. Report every candidate you find; the parent judges them, so do
+not rate severity, rank, or give a verdict.
+Reply, one line per finding, with stable ids:
+S1 <file>:<line> <what goes wrong>. Trigger: <input or sequence that hits it>.
+Evidence: <the lines or callers that show it>. Fix: <smallest change>
+Reply NONE if you find nothing.
 ```
 
-## 3. Answer findings
+## 3. Judge findings
 
-Check each finding and its severity yourself. A separate path, a rare case, or a
-small cost is a nit whatever label it arrived with.
+Check each claim against the code before acting on it: follow the trigger
+through the lines it cites, read the callers, and run a command or test when
+reading cannot settle it. Then rate it yourself:
 
-- Agree: make the smallest fix. Prefer deleting or narrowing code over adding a
-  lock, cache, helper, or option. Fix the case that happened, and add one
-  focused test that fails without the fix when the intent needs it.
-- Disagree: say why, with evidence (`file:line`, a test, command output).
+- blocker: the intended case is wrong.
+- should: a real bug that callers will hit, within the intent.
+- nit: everything else, including other paths, rare cases, small costs, and
+  extra compatibility.
+
+Then act on your rating:
+
+- Real blocker or should: make the smallest fix. Prefer deleting or narrowing
+  code over adding a lock, cache, helper, or option. Fix the case that happened,
+  and add one focused test that fails without the fix when the intent needs it.
+- False: record why, with evidence (`file:line`, a test, command output).
 - Out of scope or a nit: decline in one line and list it as a follow-up.
 
 Update the ledger, re-run the checks, and compare `git diff --shortstat`. If the
-review grew the diff, cut first. Never agree just to end the loop.
+review grew the diff, cut first.
 
 ## 4. Next round
 
-Start one only when budget remains and a blocker or should is open, behavior
-code changed, or the approval does not cover the current behavior diff. Send the
-same base diff, the ledger (`fixed:` / `disagree:` / `declined:` with evidence),
-and the change since the last round. Tell the reviewer to look at open ids and
-changed code only, and mark every old id as `resolved` or
-`still open: <reason>`.
+Start one only when budget remains and either you fixed a blocker or should, or
+behavior code changed since the last round. Send the same base diff, the ledger
+(`fixed:` / `false:` / `declined:` with your one-line reason), and the change
+since the last round. Tell the reviewer to hunt in the changed code and in
+whether each fix holds, and not to report a `false` or `declined` item again
+without new evidence.
 
 ## 5. Stop and ship
 
-Agreed means `APPROVE` on the current behavior diff, no blocker or should open,
-and no concern of your own. Stuck means an item stays disputed after two
-replies, or the budget ends; show both sides in two or three lines each and let
-the user decide. Budget end is not approval.
+Done means the last round over the current behavior diff turned up no blocker or
+should that you confirmed, and you have no concern of your own. A finding you
+cannot settle either way, or the budget ending with a confirmed blocker or
+should open or its fix unreviewed, goes to the user: state the claim, what you
+checked, and what is left. The reviewer insisting on a finding you showed to be
+false is not a dispute; keep it false.
 
-Do not push during the loop. Push after agreement only when the user asked to
+Do not push during the loop. Push after you are done only when the user asked to
 push, ship, or update the PR. When you push to a PR, add a line to the PR
 description in the PR's language:
 
-- English: `Reviewed with sol-loop: <N> rounds with <model>. Verdict: approved`
-- Polish:
-  `Przejrzane przez sol-loop: <N> rund z <model>. Werdykt: zaakceptowane`
+- English: `Reviewed with sol-loop: <N> rounds with <model>.`
+- Polish: `Przejrzane przez sol-loop: <N> rund z <model>.`
 
 Add `on <effort>` only when it is verified.
 
 Report the rounds, the model, what the review changed, diff size before and
-after, the fixed and declined findings with reasons, usage if exposed, and
-whether you pushed.
+after, the fixed, false and declined findings with your reasons, usage if
+exposed, and whether you pushed.

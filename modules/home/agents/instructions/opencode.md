@@ -1,9 +1,9 @@
 ## Working in OpenCode
 
-- Delegate with the `subagent` tool and set `model` from the routing table, with
-  the effort as its variant, such as `cliproxy/gpt-6.2-astra#high`. It runs in
-  the background and wakes you with its result, so end your turn instead of
-  waiting.
+- Delegate with the `subagent` tool and set `model` to the routed model's `id`
+  from `tools.opencode.models` in `execute`, with the effort as its variant
+  (`<id>#high`). It runs in the background and wakes you with its result, so end
+  your turn instead of waiting.
 - Give independent writers their own worktree: create it
   (`wt switch --create <branch>`) and put its path in the brief.
 - Start a `thread` only when the user asks for a new thread.
