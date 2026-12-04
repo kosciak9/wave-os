@@ -6,7 +6,6 @@
   your turn instead of waiting.
 - Give independent writers their own worktree: create it
   (`wt switch --create <branch>`) and put its path in the brief.
-- Start a `thread` only when the user asks for a new thread.
 - Every session runs the same agent, `⩀`; `general` and `explore` do not exist.
   Subagents, `agent()` children and threads differ only in their task and
   `model`. Leave out the agent and always pass `model` from the routing table.

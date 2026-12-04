@@ -50,8 +50,8 @@ do not run a partial version of this workflow.
 - Force-pushing any other branch, closing someone else's PR, or rewriting
   another task's work.
 - Bypassing branch protection, required reviews, or `--admin` merges.
-- Merging a change whose proof covers behavior you never actually ran and looked
-  at.
+- Merging a change whose proof covers behavior that neither you nor a delegate
+  whose output you checked actually ran and looked at.
 
 ## 0. Learn this repository's conventions
 
@@ -85,11 +85,12 @@ hand off instead of overriding them.
 1. **Finish the change.** The smallest change that satisfies the request. Fix
    the case that happened, not every case that could. Do not work directly on
    the default branch: create a branch or a worktree first.
-2. **Prove it.** Evidence you observed yourself in this session, for every edit
-   in the diff. Reproduce the original failure, apply the fix, watch the same
-   reproduction pass. Run the checks CI runs. For UI and runtime behavior, run
-   the app and look at the change; green tests are not proof of the experience.
-   When you cannot prove something, you do not have full confidence.
+2. **Prove it.** Evidence observed in this task, for every edit in the diff:
+   yours, or a delegate's whose commands and output you checked. Reproduce the
+   original failure, apply the fix, watch the same reproduction pass. Run the
+   checks CI runs. For UI and runtime behavior, run the app and look at the
+   change; green tests are not proof of the experience. When you cannot prove
+   something, you do not have full confidence.
 3. **Review it.** Run the `sol-loop` skill over the diff before filing. Rebase
    onto the latest default branch first.
 4. **File the PR.** Open a real PR, not a draft. Title and description follow
