@@ -40,5 +40,5 @@ rollout, and final report with a handoff.
 - **Blocked:** say what prevents readiness, what you tried, and what is needed.
 
 Stop the PR watch before the handoff or a question. Report the PR link, final
-head, verdict, proof, reviewer outcome, and remaining risks, and state that the
-PR is open and unmerged.
+head, verdict, proof, the review's fixed, false and declined findings, and
+remaining risks, and state that the PR is open and unmerged.
