@@ -12,7 +12,8 @@
   // Use the anonymous Parallel MCP instead of a separate search provider.
   "websearch": false,
   // Auto-compaction starts this many tokens below a model's input limit when
-  // the buffer fits its window; with Sol's 500k limit it compacts at 300k.
+  // the buffer fits its window; with Sol's 500k limit it compacts at 300k and
+  // with the Claude models' 600k input limit at 400k.
   // A buffer greater than or equal to the window is ignored in favour of 15%.
   "compaction": { "buffer": 200000 },
   // Every session runs ⩀, so a subagent may start its own, up to this depth.

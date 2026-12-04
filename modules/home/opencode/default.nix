@@ -88,7 +88,11 @@ let
         ]
         (_: {
           disabled = true;
-        });
+        })
+      # Claude reports a 1M window, which would put auto compaction at 800k; this input limit puts it at 400k.
+      // lib.genAttrs [ "haiku" "sonnet" "opus" "claude-fable-5-2" ] (_: {
+        limit.input = 600000;
+      });
   };
 in
 
