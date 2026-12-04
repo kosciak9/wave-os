@@ -214,6 +214,17 @@
       autoStart = true;
       capSysAdmin = true;
       openFirewall = true;
+      # Managing settings here disables editing them from Sunshine's web UI.
+      settings = {
+        # Capture the Hyprland output directly instead of probing the portal.
+        capture = "wlr";
+        encoder = "vaapi";
+        output_name = "eDP-1";
+        # The 780M's encoder has headroom: spend it on quality instead of
+        # speed. CBR keeps the rate steady for the Switch's Wi-Fi; VBR peaks
+        # there, and Mesa does not support BLBRC on this GPU.
+        vaapi_quality = "quality";
+      };
     };
   };
 

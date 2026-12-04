@@ -102,6 +102,7 @@ in
         "audio"
         "libvirtd"
         "networkmanager"
+        "uinput"
         "video"
         "wheel"
         "ydotool"
