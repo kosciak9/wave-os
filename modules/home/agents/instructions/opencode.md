@@ -23,6 +23,12 @@
   and end your turn; each update wakes the session.
 - For anything to run later or repeatedly, create an `automation` instead of
   sleeping or polling.
+- On zilean, the SSH key has a passphrase and ssh-agent holds it until reboot.
+  When ssh fails because the key is locked (`ssh-add -l` lists no identities),
+  call `blindfold_get` with the name `SSH_KEY_PASSPHRASE`, then run
+  `SSH_KEY_PASSPHRASE="$SSH_KEY_PASSPHRASE" ssh-unlock`. If it reports a wrong
+  passphrase, ask once more with `replace: true`; on any other failure, tell the
+  user. Never ask for the passphrase in the chat.
 - To show a chart, table or page in the conversation, publish it with
   `artifact_create` and link its `url` in the reply. The desktop app opens the
   link in its preview pane.

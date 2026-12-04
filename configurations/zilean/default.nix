@@ -297,6 +297,12 @@
       enable = true;
       pinentryPackage = pkgs.pinentry-curses;
     };
+    # The SSH key has a passphrase and zilean has no login keyring, so after each boot an agent
+    # unlocks it with ssh-unlock (home.nix), or the user with ssh-add, until the next reboot.
+    ssh = {
+      startAgent = true;
+      extraConfig = "AddKeysToAgent yes";
+    };
   };
   environment.systemPackages = with pkgs; [
     bubblewrap
