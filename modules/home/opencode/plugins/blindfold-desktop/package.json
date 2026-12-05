@@ -1,0 +1,10 @@
+{
+  "name": "wave-os-blindfold-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Answers opencode-blindfold secret requests from every OpenCode Desktop server, not only the app's built-in one.",
+  "type": "commonjs",
+  "exports": {
+    "./gui-experimental": "./gui-experimental.cjs"
+  }
+}
