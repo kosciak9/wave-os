@@ -17,11 +17,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "cua-driver";
-  version = "0.64.2";
+  version = "0.73.1";
 
   src = fetchurl {
     url = "https://github.com/trycua/cua/releases/download/cua-driver-rs-v${finalAttrs.version}/cua-driver-rs-${finalAttrs.version}-linux-x86_64-binary.tar.gz";
-    hash = "sha256-fpnUjf1z120M1QDqLIzCSRX6kKKXR5QT7am7sQnqrUg=";
+    hash = "sha256-sL5SlCcZ2aBr981ire0xzvSHSoPvCAVoXhMrxW4x+SU=";
   };
   sourceRoot = ".";
 

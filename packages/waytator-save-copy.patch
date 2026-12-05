@@ -1,7 +1,6 @@
-diff --git a/src/waytator-window.c b/src/waytator-window.c
 --- a/src/waytator-window.c
 +++ b/src/waytator-window.c
-@@ -2464,9 +2464,8 @@ void
+@@ -3174,9 +3174,8 @@
  waytator_window_reset_save_button(WaytatorWindow *self)
  {
    const gboolean has_unsaved_changes = waytator_window_has_unsaved_changes(self);
@@ -11,5 +10,5 @@ diff --git a/src/waytator-window.c b/src/waytator-window.c
 +  //any loaded image can be saved as a copy, edited or not
 +  const gboolean can_save = !self->capture_storing && self->texture != NULL;
  
-   //the spinner and the tick put the plain icon back themselves once they are done
-   if (!self->save_in_progress && self->save_spinner_timeout_id == 0 && self->save_feedback_timeout_id == 0)
+   if (waytator_window_is_video(self)) {
+     waytator_window_update_video_save_controls(self);
