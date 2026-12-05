@@ -11,7 +11,7 @@ let
     inherit (cuaDriver) version;
     src = pkgs.fetchurl {
       url = "https://github.com/trycua/cua/releases/download/cua-driver-rs-v${cuaDriver.version}/cua-driver-rs-v${cuaDriver.version}-skills.tar.gz";
-      hash = "sha256-QFgSH1FklQg/+rLz2W2+lDg7mPsS8oNG/bmddXscIAA=";
+      hash = "sha256-KJo5gVvg50Nywv26XSyEXYA6SHHczfDmRJrXcLW922A=";
     };
     installPhase = ''
       runHook preInstall

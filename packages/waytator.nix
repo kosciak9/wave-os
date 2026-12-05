@@ -16,6 +16,7 @@
   wayland-protocols,
   ffmpeg,
   libdrm,
+  libva,
   pipewire,
   rubberband,
   libgbm,
@@ -27,16 +28,20 @@
 
 stdenv.mkDerivation {
   pname = "waytator";
-  version = "1.6.0";
+  version = "1.7.0";
 
   src = fetchFromGitHub {
     owner = "faetalize";
     repo = "waytator";
-    rev = "4da15b0636293f1b19610da400d83a31b5efa1b8";
-    hash = "sha256-u4YP5zX1pMw5Efa6b/pmcLhXNB5UbCj1gNyCDialTTU=";
+    rev = "44d6c9688aa41279bdee47451badbab25eb99ee7";
+    hash = "sha256-6dgh9gudoEgNBblAIwY98h2KkMzjCkadMYqbU2xEZiE=";
   };
 
-  patches = [ ./waytator-save-copy.patch ];
+  patches = [
+    ./waytator-save-copy.patch
+    # The generated stream stays under the test's old size limit with this ffmpeg.
+    ./waytator-disk-full.patch
+  ];
   doCheck = true;
   # Recording fixtures feed frames in real time; parallel encoders make them drop frames.
   enableParallelChecking = false;
@@ -64,6 +69,7 @@ stdenv.mkDerivation {
     wayland-protocols
     ffmpeg
     libdrm
+    libva
     pipewire
     rubberband
     libgbm
@@ -77,6 +83,7 @@ stdenv.mkDerivation {
       _arguments \
         '--stdin[Read image or video from standard input]' \
         '--name[Default name for media read from standard input]:name:' \
+        '--save-path[Where Save puts an image read from standard input, without asking]:path:_files' \
         '--screenshot[Capture the screen and open the result]::mode:(area screen)' \
         '--record[Record the screen and open the result]::mode:(area screen window)' \
         '--screen[Screen to capture with --screenshot or --record]:screen:' \

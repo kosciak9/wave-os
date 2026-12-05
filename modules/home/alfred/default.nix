@@ -550,9 +550,9 @@ let
   unbroker = pkgs.fetchFromGitHub {
     owner = "NousResearch";
     repo = "hermes-agent";
-    rev = "9b904dcc22c23fe8b82834339bbdd96495072e59";
+    rev = "3de79b08f6d5b25f88e9c42b6895f40d4f34f43e";
     sparseCheckout = [ "optional-skills/security/unbroker" ];
-    hash = "sha256-8/bh5j65vrxwkZolJ3CYYPWfHVg8XVvLrqeFUoWFVQU=";
+    hash = "sha256-Eqbh9ZfGad6/W6YGJx4lKnckmQzmEwj+n8kB+YHp8U4=";
   };
   # nftables applies sandbox.nft to each sandbox's network from a container of its own.
   sandboxContext = pkgs.runCommand "alfred-sandbox-context" { } ''
@@ -1149,12 +1149,12 @@ in
     };
     gotenbergImage = lib.mkOption {
       type = lib.types.strMatching "[^@]+@sha256:[0-9a-f]{64}";
-      default = "docker.io/gotenberg/gotenberg:9.2.0@sha256:e1840b4c1ee113078cc153b8359433c9511ab544c1a15cd45b09f81c9329118a";
+      default = "docker.io/gotenberg/gotenberg:9.12.0@sha256:656d0a5d892ae228756cbbcddb7d17065ced9d2de7d030c91f72bcb77bb73fcf";
       description = "The Gotenberg image that renders attachments to PDF, pinned by digest.";
     };
     sandboxBaseImage = lib.mkOption {
       type = lib.types.strMatching "[^@]+@sha256:[0-9a-f]{64}";
-      default = "docker.io/library/python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f";
+      default = "docker.io/library/python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604";
       description = "The image Alfred's sandbox containers build on, pinned by digest.";
     };
     sandboxVolume = lib.mkOption {

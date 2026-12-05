@@ -1,0 +1,13 @@
+--- a/tests/test-record-writer.c	2026-12-05 10:51:36.987691475 +0100
++++ b/tests/test-record-writer.c	2026-12-05 10:51:37.273942789 +0100
+@@ -1312,7 +1312,9 @@
+ static int
+ child_full(const char *folder)
+ {
+-  struct rlimit limit = { 700000, 700000 };
++  // This ffmpeg's x264 output stays just below 700 kB for the whole run, so the
++  // writer never reaches the old limit; lower it so the disk-full path runs.
++  struct rlimit limit = { 400000, 400000 };
+   Run run;
+   GStatBuf info;
+   g_autofree char *listing = NULL;

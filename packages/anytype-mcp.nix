@@ -8,11 +8,11 @@
 
 stdenvNoCC.mkDerivation {
   pname = "anytype-mcp";
-  version = "2.0.2";
+  version = "2.0.3";
 
   src = fetchurl {
-    url = "https://registry.npmjs.org/@anyproto/anytype-mcp/-/anytype-mcp-2.0.2.tgz";
-    hash = "sha256-3/MgkblYXhe6wgiBu1S7QSgTk512Rg17XmOJ6v/Jj2E=";
+    url = "https://registry.npmjs.org/@anyproto/anytype-mcp/-/anytype-mcp-2.0.3.tgz";
+    hash = "sha256-Ee5EZ3i/0D33sK/aGWsP75In5vvhaFndt37mlOtbPtg=";
   };
 
   sourceRoot = "package";
@@ -32,7 +32,7 @@ stdenvNoCC.mkDerivation {
     runHook postInstall
   '';
 
-  passthru.gitHead = "18f4ab6abb6f94b41da134b286a902924ba134f6";
+  passthru.gitHead = "6317c4cd8cf6bb7d76e1bc2a2a98fba59506fb20";
 
   meta = {
     description = "Anytype Model Context Protocol server";

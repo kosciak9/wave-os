@@ -6,7 +6,7 @@
 
 let
   podman = lib.getExe pkgs.podman;
-  image = "docker.io/lightpanda/browser:1.0.3@sha256:d901cf2374b8372935f690da1db896b8c1d5317022d462fdceeaf4813e8be724";
+  image = "docker.io/lightpanda/browser:1.0.7@sha256:7572ed0f6b9e40082bccdc9b7a5d70958f2fb4ab84741419271e1d45919fbc28";
   lightpandaAgent = pkgs.writeShellApplication {
     name = "lightpanda-mcp-agent";
     runtimeInputs = [ pkgs.podman ];
