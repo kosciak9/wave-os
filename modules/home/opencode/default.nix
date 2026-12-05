@@ -156,6 +156,11 @@ in
         source = ./plugins/idle-compaction.ts;
         force = true;
       };
+      # Wakes a thread when the provider limit that stopped it has lifted.
+      "opencode/plugins/limit-wake.ts" = {
+        source = ./plugins/limit-wake.ts;
+        force = true;
+      };
     };
 
     systemd.user = lib.mkIf cfg.server.enable {
