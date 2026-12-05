@@ -161,6 +161,12 @@ in
         source = ./plugins/limit-wake.ts;
         force = true;
       };
+      # Answers opencode-blindfold secret requests from servers added to OpenCode Desktop; its own
+      # GUI only listens to the desktop's built-in server. See the plugin's package.json.
+      "opencode/plugins/blindfold-desktop" = {
+        source = ./plugins/blindfold-desktop;
+        force = true;
+      };
     };
 
     systemd.user = lib.mkIf cfg.server.enable {
