@@ -24,20 +24,6 @@ let
         };
       };
 
-      # FastMCP's task backend needs Redis credential providers from Docket 0.26.1.
-      pydocket = prev.pydocket.overridePythonAttrs (old: {
-        version = "0.26.1";
-        src = fetchFromGitHub {
-          owner = "chrisguidry";
-          repo = "docket";
-          tag = "python/v0.26.1";
-          hash = "sha256-2OVo3ZZlX3Fg3Vi3ipUmWIyWDcOVmv1xJi3khhHJJFw=";
-        };
-        postUnpack = (old.postUnpack or "") + ''
-          sourceRoot+=/python
-        '';
-      });
-
       # FastMCP validates OpenAPI 3.1.2, supported since 0.6.
       openapi-pydantic = prev.openapi-pydantic.overridePythonAttrs rec {
         version = "0.6.0";
@@ -50,7 +36,15 @@ let
         build-system = [ final.hatchling ];
       };
 
-      fastmcp-slim = prev.fastmcp-slim.overridePythonAttrs (old: {
+      fastmcp-slim = prev.fastmcp-slim.overridePythonAttrs (old: rec {
+        # The implementation lives in fastmcp-slim, so it must match fastmcp below.
+        version = "4.1.6";
+        src = fetchFromGitHub {
+          owner = "PrefectHQ";
+          repo = "fastmcp";
+          tag = "v${version}";
+          hash = "sha256-FzJkoFfmbgS/XQn+5JjegcrqMF7jTy8Wnq6jHcrCZK8=";
+        };
         # nixpkgs marks FastMCP 3 as incompatible with MCP 2; this package uses FastMCP 4.
         meta = old.meta // {
           broken = false;
@@ -172,6 +166,10 @@ let
           "TestPickerForm"
           # Code mode, as above.
           "test_code_mode_returns_task_tool_result"
+          # FastMCP declares anthropic <2, whose MessageParam is a TypedDict; nixpkgs
+          # ships 2.x where it is a Union, so the handler cannot build a message.
+          # This package installs no anthropic extra, so the path is unused here.
+          "test_handler_preserves_temperature_on_the_wire"
         ];
       });
     };
@@ -200,7 +198,7 @@ let
 in
 assert lib.versionAtLeast py.fastmcp.version "4.1.2";
 assert lib.versionOlder py.fastmcp.version "5";
-assert lib.versionAtLeast py.mcp.version "2.2.0";
+assert lib.versionAtLeast py.mcp.version "2.3.0";
 assert lib.versionAtLeast py.pyasn1.version "0.6.4";
 py.buildPythonApplication (finalAttrs: {
   pname = "workspace-mcp";
