@@ -120,16 +120,6 @@ in
         text = builtins.toJSON cliConfig;
         force = true;
       };
-      # Compacts idle sessions, except archived ones.
-      "opencode/plugins/idle-compaction.ts" = {
-        source = ./plugins/idle-compaction.ts;
-        force = true;
-      };
-      # Wakes a thread when the provider limit that stopped it has lifted.
-      "opencode/plugins/limit-wake.ts" = {
-        source = ./plugins/limit-wake.ts;
-        force = true;
-      };
       # Answers opencode-blindfold secret requests from servers added to OpenCode Desktop; its own
       # GUI only listens to the desktop's built-in server. See the plugin's package.json.
       "opencode/plugins/blindfold-desktop" = {
@@ -172,8 +162,8 @@ in
 
       # Plugins run only inside a loaded Location: opencode unloads idle ones after an hour, and
       # after a restart none is loaded until a client opens one. A request without a directory
-      # loads the home Location (the unit's working directory) and with it pr-watch's poller;
-      # the other Locations still unload and free their MCP servers.
+      # loads the home Location (the unit's working directory) and with it pr-watch's poller and
+      # limit-wake's wakes; the other Locations still unload and free their MCP servers.
       services.opencode-keepalive = {
         Unit = {
           Description = "Keep a Location of the opencode server loaded";
