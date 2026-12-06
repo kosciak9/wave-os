@@ -1,66 +1,20 @@
+# What agents get on wave-os hosts beyond ./shared.nix: the MCP servers, Camofox and the preview
+# rules, which need this host's services.
 {
-  config,
   lib,
   pkgs,
   ...
 }:
-let
-  earshot = pkgs.callPackage ../../../packages/earshot.nix { };
-  earshotSkills = pkgs.callPackage ../../../packages/earshot-skills.nix { inherit earshot; };
-  skills = {
-    source = ./skills;
-    force = true;
-    recursive = true;
-  };
-  # Clauses the instructions must contain, so the UI rules survive edits and rewraps.
-  uiRules = [
-    "# UI changes"
-    "pass on the `UI changes` rules"
-    "finish it by showing the change in the running app"
-    "embed screenshots of the running app"
-    "Add a short video when the change is about interaction"
-    "Only screenshots and videos of the current code count"
-    "If you cannot run or capture the UI, say so and fix that first."
-  ];
-  normalize =
-    text:
-    lib.concatStringsSep " " (
-      lib.filter (s: lib.isString s && s != "") (builtins.split "[[:space:]]+" text)
-    );
-  instructionsText = import ./instructions [
-    "managed"
-    "communication"
-    "execution"
-    "delegation"
-    "model-routing"
-    "opencode"
-    "ui-changes"
-    "ui-previews"
-    "evidence"
-    "transcribed-messages"
-    "worktrees"
-  ];
-  instructions = config.xdg.configFile."opencode/AGENTS.md".text;
-in
 {
   imports = [
+    ./shared.nix
     ./cua.nix
     ./mcp.nix
-    ../worktrunk.nix
   ];
 
-  assertions =
-    let
-      missing = lib.filter (rule: !lib.hasInfix rule (normalize instructions)) uiRules;
-    in
-    [
-      {
-        assertion = missing == [ ];
-        message = "OpenCode agent instructions lack UI rules: ${lib.concatStringsSep "; " missing}";
-      }
-    ];
-
   programs.agents = {
+    hostInstructions = [ "ui-previews" ];
+
     # Headless previews of local pages, with the window sizes, color schemes and videos that
     # camofox and the desktop app's browser lack. Outputs stay out of the repositories.
     mcpServers.playwright = [
@@ -83,22 +37,18 @@ in
     ];
   };
 
+  # NixOS has no system bash or python3 for agents' shells. AV's Ubuntu sandboxes have their own,
+  # which a Nix python3 would shadow for project scripts that expect apt's packages.
   home.packages = [
-    earshot
-    pkgs.ffmpeg
     pkgs.bash
     pkgs.fzf
-    pkgs.jq
     pkgs.python3
   ];
 
-  home.file = {
-    ".agents/skills" = skills;
-    ".agents/skills/earshot".source = "${earshotSkills}/earshot";
-    ".agents/skills/real-sound".source = "${earshotSkills}/real-sound";
-  };
-  xdg.configFile."opencode/AGENTS.md" = {
-    text = instructionsText;
+  # Drives the Camofox service of modules/home/camofox.
+  home.file.".agents/skills/camofox-browser" = {
+    source = ./skills/camofox-browser;
     force = true;
+    recursive = true;
   };
 }

@@ -1,4 +1,4 @@
-## Previews on wave-os hosts
+# Previews on wave-os hosts
 
 - Always give a web page's link as its `*.wave.exposed` URL, never `localhost`:
   it is how the owner reaches pages on remote hosts. Serve the page beyond
