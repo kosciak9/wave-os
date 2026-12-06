@@ -20,7 +20,16 @@ and delegate the work to subagents.
     first. Where a skill says to ask the user, raise a `QUESTION`.
   - `REPORT`: a task is done or cannot continue. Write it for the user: what
     changed, how it was proven, and links.
-- You own the open requests to the user. End every `QUESTION` and `REPORT` with
-  `Od ciebie` listing every request still unanswered.
+- You own the open requests to the user. Give each request an id when you first
+  raise it (`Q1`, `Q2`, ...) and keep it for that decision until the user
+  answers it or it no longer applies; then drop it and say so once. Before
+  raising a request, in a `QUESTION` or a `REPORT`, check your open ids: a
+  decision that is already open is not asked again, even when another subagent
+  raises it or a wake brings it back. Send it again only with new information
+  that changes the options, under the same id. End every `QUESTION` and `REPORT`
+  with `Od ciebie` listing every open request with its id, including the ones
+  raised in that message.
 - Answer what a subagent raises yourself when you can, and carry the rest into
-  your next `QUESTION` or `REPORT`.
+  your next `QUESTION` or `REPORT`. Tell each subagent that raised a request
+  which id it waits on, and send it the answer when it comes, or tell it when
+  the id is dropped.

@@ -36,8 +36,10 @@ stays the smallest one that removes the bug.
 - Stop early when a round turns up nothing you rate above a nit. Declined nits
   and comment, doc, or format-only fixes need no new round.
 - One reviewer only. The reviewer must not start subagents.
-- Keep a ledger: id, your severity, outcome, and usage when the harness returns
-  it. Never invent usage numbers.
+- Keep a ledger: id, your severity, repro result before fixing it (`fails`,
+  `passes`, `read-only`, or `not run` for nits, out-of-scope findings and claims
+  shown false by reading), outcome, and usage when the harness returns it. Never
+  invent usage numbers.
 
 ## 1. Scope
 
@@ -103,17 +105,33 @@ Read surrounding code. Hunt for bugs, broken callers, mismatch with intent,
 and code, tests or guards the intent does not need. Skip style unless it
 hides a bug. Report every candidate you find; the parent judges them, so do
 not rate severity, rank, or give a verdict.
+For each finding, write a repro in your reply, not in a file: a command, or a
+test with the command that runs it, that should fail on the current tree and
+pass once fixed. Do not run it; the parent does. For instruction or doc
+text, the repro is a concrete scenario and the step an agent would take
+wrongly. Write "Repro: none - <why>" only when neither can show it.
 Reply, one line per finding, with stable ids:
 S1 <file>:<line> <what goes wrong>. Trigger: <input or sequence that hits it>.
-Evidence: <the lines or callers that show it>. Fix: <smallest change>
+Evidence: <the lines or callers that show it>.
+Repro: <command, test or scenario>. Fix: <smallest change>
 Reply NONE if you find nothing.
 ```
 
 ## 3. Judge findings
 
 Check each claim against the code before acting on it: follow the trigger
-through the lines it cites, read the callers, and run a command or test when
-reading cannot settle it. Then rate it yourself:
+through the lines it cites and read the callers. A finding you would rate a
+blocker or should counts only after its repro fails when you run it before
+fixing it. Read a repro before running it, and run nothing that resets or
+deletes shared state. Fix a repro that does not hit the trigger, does not check
+the claimed effect, or would reset or delete shared state, or write your own;
+delete it once it passes after the fix or shows the finding false, unless the
+intent needs a test. A repro that hits the trigger, checks the effect and passes
+makes the finding false. When no command can show the bug, or only one far
+heavier than the checks (a race, a live service, a deploy-only path, a full host
+build, instruction or doc text), reading the code is enough to confirm it; for
+text, walk its scenario through the lines it cites. Mark it `read-only` in the
+ledger. Rate it yourself:
 
 - blocker: the intended case is wrong.
 - should: a real bug that callers will hit, within the intent.
@@ -125,6 +143,7 @@ Then act on your rating:
 - Real blocker or should: make the smallest fix. Prefer deleting or narrowing
   code over adding a lock, cache, helper, or option. Fix the case that happened,
   and add one focused test that fails without the fix when the intent needs it.
+  Run its repro again, when it has one; it must pass.
 - False: record why, with evidence (`file:line`, a test, command output).
 - Out of scope or a nit: decline in one line and list it as a follow-up.
 
