@@ -24,10 +24,10 @@ of any default mentioned here.
 ## Requires a PR watch
 
 This skill does not degrade to a harness without one. Before you start, confirm
-that `subagent` (used by `sol-loop`) and `pr_watch` (in the `execute` catalog),
-or `automation` where `pr_watch` is missing (see `babysit-pr`), are available.
+that `subagent` (used by `sol-loop`) and `pr_watch` (in the `execute` catalog)
+are available.
 
-If neither is complete, stop before editing anything and tell the user in one
+If either is missing, stop before editing anything and tell the user in one
 short message that this skill needs a PR watch, naming what is missing. Do not
 substitute a hand-rolled watcher, a polling loop, or a different reviewer, and
 do not run a partial version of this workflow.

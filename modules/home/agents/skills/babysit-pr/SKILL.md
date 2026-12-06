@@ -19,21 +19,14 @@ instructions and the base branch ruleset instead of assuming the defaults below.
 Handle the checks, comments, and reviews already on the PR first. Then start the
 watch and end your turn; do not poll what it reports.
 
-- **OpenCode on wave-os hosts**: `tools.pr_watch({ url })` in `execute`. It
-  wakes the session when a check fails, all checks finish, someone else comments
-  or reviews, the branch conflicts, or the PR is merged or closed. Comments from
-  your own account do not wake it. `tools.pr_unwatch({ url })` stops it; merging
-  or closing ends it on its own.
-- **OpenCode without `pr_watch`**, such as on AV coordinators: create a `code`
-  automation that runs [watch.js](watch.js) every 3 minutes without a model and
-  wakes this session on the same news as `pr_watch`. Pass the file's text as the
-  code and the watch's start time as `since`:
-  `tools.automation.create({ name: "Watch <repo>#<n>", trigger: { type: "every", every: "3 minutes" }, action: { type: "code", code, args: { url, since: new Date().toISOString().slice(0, 19) + "Z" } }, expires: "in 7 days" })`.
-  It stops itself when the PR is merged or closed; delete it with
-  `tools.automation.delete` when you stop watching earlier.
-- **Anywhere else**: do the work that is already visible, then hand back with
-  the current state and what you are waiting for. Do not run a loop that burns
-  the forge's rate limit.
+- **OpenCode** (wave-os hosts and AV coordinators): `tools.pr_watch({ url })` in
+  `execute`. It wakes the session when a check fails, all checks finish, someone
+  else comments or reviews, the branch conflicts, or the PR is merged or closed.
+  Comments from your own account do not wake it. `tools.pr_unwatch({ url })`
+  stops it; merging or closing ends it on its own.
+- **Without `pr_watch`**: do the work that is already visible, then hand back
+  with the current state and what you are waiting for. Do not run a loop that
+  burns the forge's rate limit.
 
 Rules for every watch:
 
