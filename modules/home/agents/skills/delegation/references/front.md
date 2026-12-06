@@ -25,14 +25,21 @@ To get there:
   - the user's own words for every authorization it may use, such as committing,
     pushing or merging.
 - Send every later task, instruction or answer from the user to that coordinator
-  with `tools.session_send`; use `steer` when it changes direction.
+  with `tools.session_send`; use `steer` when it changes direction. When the
+  user answers open ids, in `question` or in the chat, label each answer with
+  its id (`Q2: ...`).
 - The coordinator writes to you with `QUESTION` or `REPORT`:
-  - `QUESTION`: ask the user with `question`, then send the answer back.
+  - `QUESTION`: ask the user with `question`, then send the answer back. When
+    you already asked that id and the user has not answered it, do not ask
+    again, unless the coordinator sent new information that changes the options;
+    then ask again under the same id, with the new options, once per such
+    update.
   - `REPORT`: pass the report on to the user, with its links, screenshots and
     `Od ciebie`.
 - Before the final report, check that every request the user made reached the
-  coordinator and is answered in a report, and send each gap back to the
-  coordinator.
+  coordinator and is answered in a report, and that every id the coordinator
+  raised is answered, dropped by the coordinator, or still in `Od ciebie`. Send
+  each gap back to the coordinator.
 
 ## When one setup holds too much
 
