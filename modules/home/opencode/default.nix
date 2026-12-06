@@ -120,11 +120,6 @@ in
         text = builtins.toJSON cliConfig;
         force = true;
       };
-      # PR watch; opencode loads every file in plugins/.
-      "opencode/plugins/pr-watch.ts" = {
-        source = ./plugins/pr-watch.ts;
-        force = true;
-      };
       # Compacts idle sessions, except archived ones.
       "opencode/plugins/idle-compaction.ts" = {
         source = ./plugins/idle-compaction.ts;

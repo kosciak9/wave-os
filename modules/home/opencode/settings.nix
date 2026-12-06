@@ -83,6 +83,11 @@ in
       force = true;
       recursive = true;
     };
+    # PR watch, which babysit-pr and full-send rely on; opencode loads every file in plugins/.
+    "opencode/plugins/pr-watch.ts" = {
+      source = ./plugins/pr-watch.ts;
+      force = true;
+    };
     # Package resolution from the plugin finds this pinned dependency without an npm install.
     "opencode/plugins/safety-net" = {
       source = safetyNetPlugin;

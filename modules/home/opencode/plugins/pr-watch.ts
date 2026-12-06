@@ -6,8 +6,10 @@
 // GitHub is read with `gh` as the server's user. Watches live in the server's plugin storage, so
 // they survive restarts. opencode runs this plugin once per Location (directory) but storage is
 // shared, so one poller per process serves every Location. The poller runs only while some
-// Location is loaded; opencode unloads idle ones after an hour, so a timer next to the server unit
-// (opencode-keepalive in ../default.nix) loads the home Location again within minutes.
+// Location is loaded; opencode unloads idle ones after an hour, so on wave-os hosts a timer next to
+// the server unit (opencode-keepalive in ../default.nix) loads the home Location again within
+// minutes. AV coordinators have no such timer: there watches pause once every Location has been
+// idle for an hour, until a session loads one again.
 import { Plugin } from "@opencode/plugin"
 import { Schema } from "effect"
 import { execFile } from "node:child_process"
