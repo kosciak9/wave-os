@@ -181,6 +181,7 @@ let
       command = lib.getExe opencodeMcp;
       tools = [
         "opencode_project_list"
+        "opencode_model_list"
         "opencode_session_list"
         "opencode_session_search"
         "opencode_session_read"
@@ -708,8 +709,8 @@ let
     źródeł, nie każ im szukać ani czytać workflow, które już znają, i nie narzucaj
     implementacji: przełożenie problemu na kod należy do nich.
 
-    Katalog projektu bierz z opencode_project_list, a model podawaj jawnie (domyślny to
-    claude-agent/opus#high). Na wynik czekaj opencode_session_wait. Pytania i prośby
+    Katalog projektu bierz z opencode_project_list, a model jawnie z opencode_model_list
+    (domyślny to claude-agent/opus#high). Na wynik czekaj opencode_session_wait. Pytania i prośby
     o uprawnienia, które czekają na właściciela (opencode_pending), należą do niego: nie
     odpowiadasz na nie, tylko mu o nich mówisz. Harmonogram (opencode_automation_create)
     wysyła polecenie do istniejącej sesji, więc pracy cyklicznej przydziel osobną sesję.
