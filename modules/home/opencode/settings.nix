@@ -21,6 +21,32 @@ let
     cp ${./plugins/safety-net.ts} $out/index.ts
     ln -s ${ccSafetyNet} $out/node_modules/cc-safety-net
   '';
+  # The picker keeps the current Claude models: the haiku, sonnet and opus aliases and Fable 5.2.
+  claudeModels =
+    lib.genAttrs
+      [
+        "claude-3-5-haiku-20241022"
+        "claude-3-7-sonnet-20250219"
+        "claude-fable-5"
+        "claude-fable-5-1"
+        "claude-haiku-4-5-20251001"
+        "claude-opus-4-5-20251101"
+        "claude-opus-4-6"
+        "claude-opus-4-7"
+        "claude-opus-4-8"
+        "claude-opus-5"
+        "claude-sonnet-4-20250514"
+        "claude-sonnet-4-5-20250929"
+        "claude-sonnet-4-6"
+        "claude-sonnet-5"
+      ]
+      (_: {
+        disabled = true;
+      })
+    # Claude reports a 1M window, which would put auto compaction at 800k; this input limit puts it at 400k.
+    // lib.genAttrs [ "haiku" "sonnet" "opus" "claude-fable-5-2" ] (_: {
+      limit.input = 600000;
+    });
 in
 {
   options.programs.agents.opencode = {
@@ -47,7 +73,7 @@ in
           [ "@defaultModel@" "@providerConfig@" ]
           [
             cfg.defaultModel
-            (builtins.toJSON cfg.providerConfig)
+            (builtins.toJSON (lib.recursiveUpdate { claude-agent.models = claudeModels; } cfg.providerConfig))
           ]
           (builtins.readFile ./config/opencode.jsonc);
       force = true;
