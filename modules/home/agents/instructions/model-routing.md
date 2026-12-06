@@ -29,7 +29,8 @@
   memory: several providers serve the same model. Take the entry on the
   subscription named above, which is its provider for Claude Agent and a
   `[Morph]`, `[xAI]` or `[OpenAI]` name prefix for the others, and not a
-  suffixed variant such as `1017` or `Abliterated`.
+  suffixed variant such as `1017` or `Abliterated`. Pass the effort as the
+  model's variant (`<id>#high`).
 
 - Morph is limited only per minute. DeepSeek allows 400k uncached input and 70k
   output tokens per minute, so parallel DeepSeek delegates are fine. Kimi allows
@@ -38,5 +39,4 @@
   the same window. Use Opus only for work that cannot wait, then route later
   independent tasks to Morph again after the limit resets.
 
-- Do not use other models unless the owner explicitly asks. Outside OpenCode,
-  choose the equivalent model from the native catalog.
+- Do not use other models unless the owner explicitly asks.
