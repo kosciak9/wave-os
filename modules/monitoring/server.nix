@@ -1,4 +1,9 @@
-_:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   # Hosts whose node_exporter is scraped over Tailscale MagicDNS.
@@ -105,6 +110,20 @@ in
         "-syslog.useLocalTimestamp.udp"
       ];
     };
+  };
+
+  # A switch that restarts both starts the uploader before VictoriaLogs listens; its failed first
+  # upload fails the switch, and deploy-rs rolls the host back. It waits for VictoriaLogs instead;
+  # the wait (at most 82 s) stays within the uploader's own start timeout.
+  systemd.services.systemd-journal-upload = lib.mkIf config.services.journald.upload.enable {
+    after = [ "victorialogs.service" ];
+    serviceConfig.TimeoutStartSec = "90s";
+    serviceConfig.ExecStartPre =
+      let
+        inherit (config.services.victorialogs) listenAddress;
+        address = lib.optionalString (lib.hasPrefix ":" listenAddress) "127.0.0.1" + listenAddress;
+      in
+      "${lib.getExe pkgs.curl} --silent --show-error --fail --output /dev/null --max-time 2 --retry 80 --retry-delay 1 --retry-max-time 80 --retry-connrefused http://${address}/health";
   };
 
   networking.firewall.interfaces = {
