@@ -9,7 +9,7 @@
   the user sees, while the session is open in the desktop app: open the preview
   URL there and click through it. From a sandbox they cannot save screenshots or
   videos.
-- Sandboxes have no `playwright` MCP server, Camofox or `wave` CLI. Take
-  screenshots and videos, and click through the page when the desktop app is not
-  attached, with the project's own Playwright or headless browser in the
-  sandbox, if it has one.
+- Sandboxes have no `playwright` MCP server, Camofox or `wave` CLI. With the
+  desktop app attached, click through the preview URL with the `browser` tools
+  and take the screenshots and videos for your reply with the `agent-browser`
+  skill; without it, do everything with the `agent-browser` skill.

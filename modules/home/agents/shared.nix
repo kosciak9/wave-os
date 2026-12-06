@@ -8,6 +8,7 @@
   ...
 }:
 let
+  agentBrowser = pkgs.callPackage ../../../packages/agent-browser.nix { };
   earshot = pkgs.callPackage ../../../packages/earshot.nix { };
   earshotSkills = pkgs.callPackage ../../../packages/earshot-skills.nix { inherit earshot; };
   # Clauses the instructions must contain, so the UI rules survive edits and rewraps.
@@ -52,8 +53,10 @@ in
         }
       ];
 
-    # The earshot and real-sound skills run earshot and ffmpeg.
+    # The earshot and real-sound skills run earshot, and the agent-browser skill records video
+    # with ffmpeg.
     home.packages = [
+      agentBrowser
       earshot
       pkgs.ffmpeg
       pkgs.jq
