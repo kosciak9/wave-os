@@ -140,6 +140,14 @@
           };
           openclaw-whisper-model = final.callPackage ./packages/openclaw-whisper-model.nix { };
           anytype-mcp = final.callPackage ./packages/anytype-mcp.nix { };
+          # nixpkgs links libzstd for tantivy-go but gives the Go test binaries no rpath to it,
+          # so checkPhase fails with "libzstd.so.1: cannot open shared object file".
+          anytype-cli = prev.anytype-cli.overrideAttrs (old: {
+            ldflags = old.ldflags ++ [
+              "-r"
+              (prev.lib.makeLibraryPath [ final.zstd ])
+            ];
+          });
           mcp-email-server = final.callPackage ./packages/mcp-email-server.nix { };
           substack-mcp = final.callPackage ./packages/substack-mcp.nix { };
           twikit-x-mcp = final.callPackage ./packages/twikit-x-mcp.nix { };
