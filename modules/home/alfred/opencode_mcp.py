@@ -125,6 +125,15 @@ def text_of(message):
     return "\n".join(block["text"] for block in message.get("content", []) if block.get("type") == "text")
 
 
+async def failure_of(session_id):
+    """Why the session's last run failed, as recorded at its end; a usage limit names the model and the reset."""
+    page = await call(
+        "GET", f"/api/session/{session_id}/message", params={"limit": 1, "order": "desc", "type": "idle"}
+    )
+    error = page["data"][0].get("error") if page["data"] else None
+    return clip(error["message"], 1000) if error else None
+
+
 async def last_answer(session_id, limit):
     page = await call(
         "GET", f"/api/session/{session_id}/message", params={"limit": 20, "order": "desc", "type": "assistant"}
@@ -211,7 +220,7 @@ async def opencode_session_read(
     """Read the last `messages` of the session `session_id` (ses_...), oldest first, each cut to max_characters.
 
     Only the user's and the agent's text; reasoning and tool calls are left out. The result also
-    holds the session's state and what it waits for, if anything.
+    holds the session's state, what it waits for, if anything, and the error a failed run ended on.
     """
     info = (await call("GET", f"/api/session/{session_id}"))["data"]
     running = session_id in await running_sessions()
@@ -233,14 +242,39 @@ async def opencode_session_read(
             )
         if len(recent) == messages:
             break
-    return {**summary(info, running, bool(pending)), "pending": pending, "messages": recent[::-1]}
+    state = summary(info, running, bool(pending))
+    if state["status"] == "failed":
+        state["error"] = await failure_of(session_id)
+    return {**state, "pending": pending, "messages": recent[::-1]}
+
+
+@mcp.tool
+async def opencode_model_list(
+    query: Annotated[str | None, Field(description="Part of a model's provider/id or name, any case")] = None,
+    directory: Annotated[
+        str | None, Field(description="Absolute path of the project, whose configuration may add models")
+    ] = None,
+) -> list[dict]:
+    """List the models a new session can run on whose provider/id or name contains `query`, as opencode_session_launch's `model`."""
+    params = {"location[directory]": directory} if directory else None
+    models = (await call("GET", "/api/model", params=params))["data"]
+    needle = (query or "").casefold()
+    return [
+        {
+            "model": f"{model['providerID']}/{model['id']}",
+            "name": model["name"],
+            "variants": [variant["id"] for variant in model.get("variants", [])],
+        }
+        for model in models
+        if needle in f"{model['providerID']}/{model['id']}".casefold() or needle in model["name"].casefold()
+    ]
 
 
 @mcp.tool
 async def opencode_session_launch(
     directory: Annotated[str, Field(description="Absolute path of the project or worktree to work in")],
     prompt: Annotated[str, Field(description="A self-contained brief; the agent cannot see Alfred's conversation")],
-    model: Annotated[str, Field(description="provider/model[#variant]")] = DEFAULT_MODEL,
+    model: Annotated[str, Field(description="provider/model[#variant], as opencode_model_list gives it")] = DEFAULT_MODEL,
     title: str | None = None,
 ) -> dict:
     """Start a new top-level session in `directory` with `prompt`, on `model`, and return its id.
@@ -297,6 +331,7 @@ async def opencode_session_wait(
 
     On timeout the session is reported as still running, with whatever it waits for and no
     answer yet; nothing is lost. A session that waits for the owner's answer does not become idle.
+    A failed run also returns the error it ended on, such as a model's usage limit.
     """
     try:
         await call("POST", f"/api/experimental/session/{session_id}/wait", timeout=timeout_seconds, empty=True)
@@ -305,8 +340,11 @@ async def opencode_session_wait(
         running = True
     info = (await call("GET", f"/api/session/{session_id}"))["data"]
     pending = await pending_of(session_id) if running else []
+    state = summary(info, running, bool(pending))
+    if state["status"] == "failed":
+        state["error"] = await failure_of(session_id)
     return {
-        **summary(info, running, bool(pending)),
+        **state,
         "pending": pending,
         # Until it is idle the last answer is an earlier one.
         "answer": None if running else await last_answer(session_id, max_characters),
