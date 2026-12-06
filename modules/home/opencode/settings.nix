@@ -47,6 +47,20 @@ let
     // lib.genAttrs [ "haiku" "sonnet" "opus" "claude-fable-5-2" ] (_: {
       limit.input = 600000;
     });
+  # Asks the user for a secret in a desktop dialog that hides it, keeps it in the server's memory
+  # and redacts it from everything sent to the model. Opencode itself provides @opencode/plugin.
+  blindfold = pkgs.fetchzip {
+    url = "https://registry.npmjs.org/opencode-blindfold/-/opencode-blindfold-0.5.1.tgz";
+    hash = "sha256-1mwW7p3Y4ddyQUDRSDsTH492Q/CX745Rtb5cXU8eZxY=";
+  };
+  plugins = [
+    {
+      package = "${blindfold}";
+      # Without Code Mode the get tool only stores the secret and never returns it, so it
+      # reaches only shell commands that name it, each approved by the user.
+      options.codemode.enabled = false;
+    }
+  ];
 in
 {
   options.programs.agents.opencode = {
@@ -70,10 +84,11 @@ in
     "opencode/opencode.jsonc" = {
       text =
         lib.replaceStrings
-          [ "@defaultModel@" "@providerConfig@" ]
+          [ "@defaultModel@" "@providerConfig@" "@plugins@" ]
           [
             cfg.defaultModel
             (builtins.toJSON (lib.recursiveUpdate { claude-agent.models = claudeModels; } cfg.providerConfig))
+            (builtins.toJSON plugins)
           ]
           (builtins.readFile ./config/opencode.jsonc);
       force = true;
@@ -96,6 +111,14 @@ in
     # Wakes a thread when the provider limit that stopped it has lifted.
     "opencode/plugins/limit-wake.ts" = {
       source = ./plugins/limit-wake.ts;
+      force = true;
+    };
+    # Answers opencode-blindfold secret requests from servers added to OpenCode Desktop; its own
+    # GUI only listens to the desktop's built-in server. Desktop loads plugin GUIs only from its
+    # own server, so on a server it merely connects to, such as an AV coordinator, this stays idle.
+    # See the plugin's package.json.
+    "opencode/plugins/blindfold-desktop" = {
+      source = ./plugins/blindfold-desktop;
       force = true;
     };
     # Package resolution from the plugin finds this pinned dependency without an npm install.

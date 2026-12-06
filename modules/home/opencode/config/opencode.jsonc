@@ -4,6 +4,8 @@
   // has no pinned model, so explicit selections and inherited models still win.
   "model": "@defaultModel@",
   "providers": @providerConfig@,
+  // opencode adds these to the plugins of the machine's opencode.json, it does not replace them.
+  "plugins": @plugins@,
   "default_agent": "⩀",
   // Hide the built-in catalog duplicated by CLIProxy.
   "disabled_providers": ["opencode"],

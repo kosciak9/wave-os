@@ -31,12 +31,6 @@ let
     };
   };
   cfg = config.programs.agents.opencode;
-  # Asks the user for a secret in a desktop dialog that hides it, keeps it in the server's memory
-  # and redacts it from everything sent to the model. Opencode itself provides @opencode/plugin.
-  blindfold = pkgs.fetchzip {
-    url = "https://registry.npmjs.org/opencode-blindfold/-/opencode-blindfold-0.5.1.tgz";
-    hash = "sha256-1mwW7p3Y4ddyQUDRSDsTH492Q/CX745Rtb5cXU8eZxY=";
-  };
   # The binary behind opencode's claude-agent provider; it reads no Claude Code settings or hooks.
   claude = gateway { } pkgs.claude-code "claude";
   # The launcher sets OPENCODE_CLAUDE_PATH, so a server a CLI starts finds claude too.
@@ -105,25 +99,11 @@ in
         text = builtins.toJSON {
           inherit providers;
           mcp.servers = mcpServers;
-          plugins = [
-            {
-              package = "${blindfold}";
-              # Without Code Mode the get tool only stores the secret and never returns it, so it
-              # reaches only shell commands that name it, each approved by the user.
-              options.codemode.enabled = false;
-            }
-          ];
         };
         force = true;
       };
       "opencode/cli.json" = {
         text = builtins.toJSON cliConfig;
-        force = true;
-      };
-      # Answers opencode-blindfold secret requests from servers added to OpenCode Desktop; its own
-      # GUI only listens to the desktop's built-in server. See the plugin's package.json.
-      "opencode/plugins/blindfold-desktop" = {
-        source = ./plugins/blindfold-desktop;
         force = true;
       };
     };
