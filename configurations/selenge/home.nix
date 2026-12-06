@@ -7,8 +7,9 @@
 { pkgs, ... }:
 {
   # The same as on the wave-os hosts, less what needs their services: the MCP servers,
-  # Camofox and *.wave.exposed previews.
+  # Camofox and *.wave.exposed previews. Sandboxes serve previews at their own URLs.
   imports = [ ../../modules/home/agents/shared.nix ];
+  programs.agents.hostInstructions = [ "sandbox-previews" ];
 
   home = {
     username = builtins.getEnv "USER";
