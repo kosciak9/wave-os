@@ -57,12 +57,10 @@ in
       force = true;
       recursive = true;
     };
-    # Package resolution from the wrapper finds this pinned dependency without an npm install.
+    # Package resolution from the plugin finds this pinned dependency without an npm install.
     "opencode/plugins/safety-net" = {
       source = safetyNetPlugin;
       force = true;
     };
-    # Safety Net requires interactive policy apply; keep the active policy user-owned.
-    "cc-safety-net/policy-proposal.json".source = ./config/safety-net-policy.json;
   };
 }
