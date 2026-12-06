@@ -88,6 +88,16 @@ in
       source = ./plugins/pr-watch.ts;
       force = true;
     };
+    # Compacts idle sessions, except archived ones.
+    "opencode/plugins/idle-compaction.ts" = {
+      source = ./plugins/idle-compaction.ts;
+      force = true;
+    };
+    # Wakes a thread when the provider limit that stopped it has lifted.
+    "opencode/plugins/limit-wake.ts" = {
+      source = ./plugins/limit-wake.ts;
+      force = true;
+    };
     # Package resolution from the plugin finds this pinned dependency without an npm install.
     "opencode/plugins/safety-net" = {
       source = safetyNetPlugin;

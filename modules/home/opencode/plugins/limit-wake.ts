@@ -8,7 +8,10 @@
 // decision is left untouched; waiting for hours inside a request would hold it open and lose it on
 // a restart. The timer does not need to survive a server restart, but pending wakes are mirrored
 // in plugin storage so that an idle Location being unloaded does not drop them: setup re-arms
-// whatever is still there.
+// whatever is still there. Delivering a wake needs some loaded Location; on wave-os hosts
+// opencode-keepalive (../default.nix) keeps one, while on AV coordinators a wake that falls due after
+// a server restart, or after every Location has been idle for an hour, waits until a client or
+// session loads one again.
 import { Plugin } from "@opencode/plugin"
 
 // A known reset that is already near or past is never scheduled closer than two minutes from now,
