@@ -45,6 +45,9 @@
     pkgs.python3
   ];
 
+  # agent-browser has no completion command; zsh's generic completion reads the flags in --help.
+  programs.zsh.generatedCompletions.agent-browser = "printf '#compdef agent-browser\\n_gnu_generic\\n'";
+
   # Drives the Camofox service of modules/home/camofox.
   home.file.".agents/skills/camofox-browser" = {
     source = ./skills/camofox-browser;
