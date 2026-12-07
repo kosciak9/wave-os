@@ -88,6 +88,30 @@
         "x-systemd.device-timeout=30s"
       ];
     };
+    # Cargo's registry and git checkouts are regenerable and grow with every Rust project.
+    "/home/kosciak/.cargo" = {
+      device = "/dev/disk/by-label/ZILEAN_SCRATCH";
+      fsType = "btrfs";
+      options = [
+        "subvol=cargo"
+        "noatime"
+        "compress=zstd"
+        "nofail"
+        "x-systemd.device-timeout=30s"
+      ];
+    };
+    # T3 Code is no longer in use; its 8.6 GiB of state stays here as an archive, off the root SSD.
+    "/home/kosciak/.t3" = {
+      device = "/dev/disk/by-label/ZILEAN_SCRATCH";
+      fsType = "btrfs";
+      options = [
+        "subvol=t3"
+        "noatime"
+        "compress=zstd"
+        "nofail"
+        "x-systemd.device-timeout=30s"
+      ];
+    };
     # Monitoring databases (DynamicUser state directories); default.nix makes the services require them.
     "/var/lib/private/victoriametrics" = {
       device = "/dev/disk/by-label/ZILEAN_STORAGE";

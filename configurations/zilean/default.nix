@@ -107,6 +107,12 @@
         MemoryHigh = "9G";
         MemoryMax = "11G";
       };
+      # Worktrees on the scratch disk hold GC roots (devenv shells); while it is unmounted the
+      # collector would drop them as stale links.
+      nix-gc.unitConfig.RequiresMountsFor = [
+        "/home/kosciak/Developer"
+        "/srv/scratch"
+      ];
       sshd.serviceConfig = {
         MemoryMin = "64M";
         ManagedOOMPreference = "omit";
@@ -316,14 +322,21 @@
     '')
   ];
 
-  nix.settings = {
-    experimental-features = [
-      "nix-command"
-      "flakes"
-    ];
-    max-jobs = 2;
-    extra-substituters = [ "https://wave-os.cachix.org" ];
-    extra-trusted-public-keys = [ "wave-os.cachix.org-1:cwQ73uY7ZSe7Rqb8jWzu2/fYWXfe0An7DjsSPXNVgRw=" ];
+  nix = {
+    # Weekly collections free ~40 GiB, more than the 120 GB root SSD has to spare in between.
+    # Collect daily, and let Nix also collect during builds once free space drops below min-free.
+    gc.dates = lib.mkForce "daily";
+    settings = {
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+      max-jobs = 2;
+      min-free = 10 * 1024 * 1024 * 1024;
+      max-free = 30 * 1024 * 1024 * 1024;
+      extra-substituters = [ "https://wave-os.cachix.org" ];
+      extra-trusted-public-keys = [ "wave-os.cachix.org-1:cwQ73uY7ZSe7Rqb8jWzu2/fYWXfe0An7DjsSPXNVgRw=" ];
+    };
   };
   system.stateVersion = "26.11";
 }
