@@ -15,8 +15,8 @@
   programs.agents = {
     hostInstructions = [ "ui-previews" ];
 
-    # Headless previews of local pages, with the window sizes, color schemes and videos that
-    # camofox and the desktop app's browser lack. Outputs stay out of the repositories.
+    # Window sizes, color schemes, videos and PDFs of local pages, which camofox and opencode's
+    # server browser lack. Outputs stay out of the repositories.
     mcpServers.playwright = [
       (lib.getExe pkgs.playwright-mcp)
       "--headless"
