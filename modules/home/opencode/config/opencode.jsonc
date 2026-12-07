@@ -7,8 +7,6 @@
   // opencode adds these to the plugins of the machine's opencode.json, it does not replace them.
   "plugins": @plugins@,
   "default_agent": "⩀",
-  // Hide the built-in catalog duplicated by CLIProxy.
-  "disabled_providers": ["opencode"],
   // Nix owns the binary. Do not let the CLI replace it.
   "update": "disable",
   // Use the anonymous Parallel MCP instead of a separate search provider.

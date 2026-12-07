@@ -32,19 +32,14 @@ let
         $catalog[0] as $catalog |
         def name($providers; $id): first($providers[] | $catalog[.].models[$id].name // empty) // $id;
         {openai: "OpenAI", xai: "xAI", meta: "Meta", anthropic: "Anthropic", google: "Google"} as $owners |
-        # Free Zen models drop the suffix their [Free] label already states.
-        def free_name($id):
-          (first(["opencode", "opencode-go"][] | $catalog[.].models[$id].name // empty) //
-            ($id | rtrimstr("-free") | split("-") | map((.[:1] | ascii_upcase) + .[1:]) | join(" "))) |
-          sub("(?i)[ -]free$"; "");
-        [$gateway[0].data[] | select((.id | type == "string") and .owned_by != "antigravity" and (.id | startswith("claude-") | not))] as $models |
+        # Native OpenCode serves its free models directly, never through this gateway.
+        [$gateway[0].data[] | select((.id | type == "string") and .owned_by != "antigravity"
+          and ((.id | startswith("claude-")) | not) and ((.id | startswith("zen/")) | not))] as $models |
         if ($models | length) == 0 then error("gateway lists no models") else
           {providers: {cliproxy: {models: ($models | map(
             (.id | split("/")) as $parts |
             {key: .id, value: ({capabilities: {tools: true}} + (
-              if $parts[0] == "zen" and ($parts | length) == 2 then
-                {name: "[Free] \(free_name($parts[1]))"}
-              elif $parts[0] == "morph" and ($parts | length) == 2 then
+              if $parts[0] == "morph" and ($parts | length) == 2 then
                 # models.dev lists Morph models but not the abliterated variant.
                 ($parts[1] | rtrimstr("-abliterated")) as $base |
                 {name: "[Morph] \(name(["morph"]; "morph-\($base)"))\(if $base == $parts[1] then "" else " Abliterated" end)"}
