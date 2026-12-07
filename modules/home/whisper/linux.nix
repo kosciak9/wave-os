@@ -6,10 +6,8 @@
 }:
 
 let
-  whisper = pkgs.whisper-cpp-vulkan;
-  temporaryDirectory = "${config.xdg.cacheHome}/whisper";
   recordingDirectory = "${config.xdg.dataHome}/whisper/recordings";
-  modelPath = "${pkgs.openclaw-whisper-model}/share/openclaw/models/ggml-large-v3-turbo-q5_0.bin";
+  modelPath = "${pkgs.cohere-transcribe-model}/share/cohere-transcribe/cohere-transcribe-2-q5_0.gguf";
   recordingPython = pkgs.python3.withPackages (ps: [ ps.aiohttp ]);
   recordingProxy = pkgs.writeScriptBin "whisper-recording-proxy" (
     "#!${lib.getExe recordingPython}\n" + builtins.readFile ./recording-proxy.py
@@ -29,37 +27,37 @@ in
   home.activation.whisperDirectories =
     lib.hm.dag.entryBetween [ "reloadSystemd" ] [ "writeBoundary" ]
       ''
-        run install -d -m 0700 -- ${lib.escapeShellArg temporaryDirectory} ${lib.escapeShellArg recordingDirectory}
+        run install -d -m 0700 -- ${lib.escapeShellArg recordingDirectory}
       '';
 
   systemd.user.services = {
-    # On the GPU through Vulkan.
-    whisper-server = lib.recursiveUpdate (service "whisper.cpp transcription server" [
-      (lib.getExe' whisper "whisper-server")
+    # On the GPU through Vulkan. Clean mode leaves out fillers and repetitions for every client,
+    # close to how Whisper wrote. ffmpeg decodes what CrispASR cannot itself, such as M4A and AAC.
+    transcription-server = lib.recursiveUpdate (service "CrispASR transcription server" [
+      (lib.getExe pkgs.crispasr)
+      "--server"
       "--model"
       modelPath
       "--host"
       "127.0.0.1"
       "--port"
       "18081"
-      "--inference-path"
-      "/v1/audio/transcriptions"
       "--language"
       "auto"
-      "--no-timestamps"
-      "--convert"
-      "--tmp-dir"
-      temporaryDirectory
+      "--transcript-mode"
+      "clean"
     ]) { Service.Environment = [ "PATH=${lib.makeBinPath [ pkgs.ffmpeg ]}" ]; };
 
-    whisper-recording-proxy = service "whisper.cpp recording proxy" [
+    whisper-recording-proxy = service "transcription recording proxy" [
       (lib.getExe recordingProxy)
       "--archive-dir"
       recordingDirectory
       "--backend-model"
       modelPath
+      "--backend-runtime"
+      "crispasr"
       "--backend-version"
-      whisper.version
+      pkgs.crispasr.version
     ];
   };
 }

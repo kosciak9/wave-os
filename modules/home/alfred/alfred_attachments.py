@@ -75,8 +75,8 @@ class NoSound(Exception):
 async def transcribe(data, whisper_url):
     """The speech in a recording, as Whisper hears it.
 
-    The recording becomes plain 16 kHz WAV here, with a neutral name and no tags: whisper-server's
-    own conversion leaves its input on disk when it fails, and logs the name and tags. The two
+    The recording becomes plain 16 kHz WAV here, with a neutral name and no tags, so the
+    transcription server neither decodes the original format nor sees its name and tags. The two
     timeouts stay within house-agents' five minutes for a whole MCP call.
     """
     import asyncio

@@ -363,7 +363,7 @@ let
     }
   );
 
-  # whisper-server (modules/home/whisper) transcribes recorded attachments; directly, since its
+  # transcription-server (modules/home/whisper) transcribes recorded attachments; directly, since its
   # recording proxy archives what it hears, and these are other people's voices.
   whisperUrl = "http://127.0.0.1:18081/v1/audio/transcriptions";
   # whisper-recording-proxy (modules/home/whisper), which Alfred's own voice messages go through.
