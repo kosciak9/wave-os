@@ -99,6 +99,10 @@ in
         text = builtins.toJSON {
           inherit providers;
           mcp.servers = mcpServers;
+          # The server browser opens this machine's own addresses only under these names: previews
+          # served through `wave dashboard` resolve here. opencode reads each experimental key from the
+          # last file that sets it, so the personal half's `experimental` block does not hide this one.
+          experimental.browser_server_host_own_hosts = [ ".wave.exposed" ];
         };
         force = true;
       };
@@ -124,8 +128,13 @@ in
             # artifacts: charts and pages shown in the conversation. full_codemode: read, edit, write
             # and shell run inside Code Mode (glob, grep and webfetch are hidden).
             # codemode_agents: agent() and llm() in scripts. sqlite_fts: opencode.session.search/read.
-            # The variable wins over a repository's own `experimental` settings.
-            "OPENCODE_FLAGS=artifacts,full_codemode,codemode_agents,sqlite_fts"
+            # browser_server_host: without the desktop app the browser tools drive a headless Chromium
+            # here instead of reporting `[browser.not_attached]`. browser_agent_cursor and
+            # browser_comment_capture: the desktop pane draws the agent's pointer and attaches the element
+            # a comment is about. The variable wins over a repository's own `experimental` settings.
+            "OPENCODE_FLAGS=artifacts,full_codemode,codemode_agents,sqlite_fts,browser_server_host,browser_agent_cursor,browser_comment_capture"
+            # The server browser's Chromium; without it browser_server_host stays off.
+            "OPENCODE_BROWSER_EXECUTABLE=${pkgs.playwright-driver.components.chromium-headless-shell}/chrome-headless-shell-linux64/chrome-headless-shell"
           ];
           WorkingDirectory = config.home.homeDirectory;
           # `serve --service` exits 0 while another registered service holds the port (such as one a CLI

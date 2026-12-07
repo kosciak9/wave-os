@@ -16,12 +16,13 @@ when_to_use:
 
 This is the fallback browser. In OpenCode the `browser` tools come first: they
 drive the desktop app's preview pane, which the owner sees. On a wave-os host
-without the desktop app, the `playwright` MCP server replaces them. Reach for
-`agent-browser` when the preferred tool is missing or cannot do what you need:
-in AV sandboxes the `browser` tools click through pages but cannot save
-screenshots or videos, so the captures for your reply come from here even with
-the desktop app attached. It runs headless Chromium and returns accessibility
-snapshots with `@eN` refs, so you act without parsing HTML.
+without the desktop app they drive a headless Chromium on the host, and the
+`playwright` MCP server covers the window sizes, color schemes and videos they
+refuse there. Reach for `agent-browser` when the preferred tool is missing or
+cannot do what you need: in AV sandboxes the `browser` tools click through pages
+but cannot save screenshots or videos, so the captures for your reply come from
+here even with the desktop app attached. It runs headless Chromium and returns
+accessibility snapshots with `@eN` refs, so you act without parsing HTML.
 
 The CLI ships the guide for its own version; read it once instead of guessing
 flags: `agent-browser skills get core` (`--full` for the whole command
