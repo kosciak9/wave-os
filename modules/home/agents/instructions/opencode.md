@@ -1,7 +1,7 @@
 ## Working in OpenCode
 
 - Give independent writers their own worktree: create it
-  (`wt switch --create <branch>`) and put its path in the brief.
+  (`wt switch --create <branch> --yes`) and put its path in the brief.
 - A session started by another session asks it, not the user, with
   `session_send`.
 - For anything to run later or repeatedly, create an `automation` instead of
