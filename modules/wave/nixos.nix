@@ -51,6 +51,10 @@ in
         optimise.automatic = true;
       };
 
+      # The hybrid WireGuard + ML-KEM-768 handshake needs 1.106 on every peer; drop the
+      # override once nixpkgs ships tailscale >= 1.106.4.
+      services.tailscale.package = pkgs.callPackage ../../packages/tailscale.nix { };
+
       # Hosts open Mosh's UDP range (60000-61000) next to SSH on their own interfaces.
       programs.mosh = {
         enable = true;
