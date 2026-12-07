@@ -138,7 +138,7 @@
           openclaw-languagetool-mcp-image = final.callPackage ./packages/openclaw-languagetool-mcp-image.nix {
             context = final.openclaw-languagetool-mcp-context;
           };
-          openclaw-whisper-model = final.callPackage ./packages/openclaw-whisper-model.nix { };
+          cohere-transcribe-model = final.callPackage ./packages/cohere-transcribe-model.nix { };
           anytype-mcp = final.callPackage ./packages/anytype-mcp.nix { };
           # nixpkgs links libzstd for tantivy-go but gives the Go test binaries no rpath to it,
           # so checkPhase fails with "libzstd.so.1: cannot open shared object file".
@@ -161,6 +161,7 @@
           }) "claude-code";
         }
         // prev.lib.optionalAttrs prev.stdenv.hostPlatform.isLinux {
+          crispasr = final.callPackage ./packages/crispasr.nix { };
           sendspin-player = final.callPackage ./packages/sendspin-player.nix { };
           spotifast = final.callPackage ./packages/spotifast.nix {
             spotifast = inputs.spotifast.packages.${final.stdenv.hostPlatform.system}.default;
@@ -339,7 +340,8 @@
             spotifast
             openclaw-languagetool-mcp-context
             openclaw-languagetool-mcp-image
-            openclaw-whisper-model
+            cohere-transcribe-model
+            crispasr
             anytype-mcp
             substack-mcp
             twikit-x-mcp

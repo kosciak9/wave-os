@@ -114,7 +114,7 @@ def prefix_transcription(body):
 
 def make_app(args):
     root = Path(args.archive_dir)
-    backend = {"model": args.backend_model, "runtime": "whisper.cpp", "version": args.backend_version}
+    backend = {"model": args.backend_model, "runtime": args.backend_runtime, "version": args.backend_version}
     session_key = web.AppKey("session", ClientSession)
 
     async def session_context(app):
@@ -218,6 +218,7 @@ if __name__ == "__main__":
     parser.add_argument("--upstream", default="http://127.0.0.1:18081")
     parser.add_argument("--archive-dir", required=True)
     parser.add_argument("--backend-model", required=True)
+    parser.add_argument("--backend-runtime", required=True)
     parser.add_argument("--backend-version", required=True)
     args = parser.parse_args()
     os.umask(0o077)
