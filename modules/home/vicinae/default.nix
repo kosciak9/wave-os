@@ -29,21 +29,6 @@ let
           ./pass-frecency.patch
         ];
       });
-  mailExtension = inputs.vicinae.lib.${pkgs.stdenv.hostPlatform.system}.mkVicinaeExtension {
-    pname = "vicinae-extension-himalaya";
-    version = "0";
-    src = lib.fileset.toSource {
-      root = ./himalaya;
-      fileset = lib.fileset.unions [
-        ./himalaya/package.json
-        ./himalaya/package-lock.json
-        ./himalaya/tsconfig.json
-        ./himalaya/LICENSE
-        ./himalaya/assets
-        ./himalaya/src
-      ];
-    };
-  };
 in
 {
   imports = [ inputs.vicinae.homeManagerModules.default ];
@@ -174,8 +159,5 @@ in
   # Extension directory names are part of command IDs; package versions must not change them.
   xdg.dataFile = {
     "vicinae/extensions/pass".source = passExtension;
-  }
-  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-    "vicinae/extensions/himalaya".source = mailExtension;
   };
 }

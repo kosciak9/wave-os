@@ -95,7 +95,6 @@ ShellRoot {
                 primary: modelData === root.primaryScreen
                 notificationService: notifications
                 batteryService: battery
-                mail: mailPanel
             }
         }
     }
@@ -112,14 +111,6 @@ ShellRoot {
 
     Keybinds {
         fallbackScreen: root.primaryScreen
-    }
-
-    Agenda {
-        fallbackScreen: root.primaryScreen
-    }
-
-    Mail {
-        id: mailPanel
     }
 
     NotificationToasts {

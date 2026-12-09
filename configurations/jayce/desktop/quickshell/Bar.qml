@@ -16,7 +16,6 @@ PanelWindow {
     required property bool primary
     required property var notificationService
     required property var batteryService
-    required property var mail
 
     screen: modelData
     color: "transparent"
@@ -387,46 +386,6 @@ PanelWindow {
         }
     }
 
-    component MailWidget: BarButton {
-        id: mailWidget
-
-        height: 32
-        horizontalPadding: 7
-
-        onClicked: function(mouse) {
-            if (mouse.button === Qt.LeftButton)
-                root.mail.open()
-        }
-
-        Item {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 15
-            height: 15
-
-            Indicator {
-                anchors.fill: parent
-                source: Quickshell.shellDir + "/assets/mail.svg"
-                opacity: root.mail.unreadCount > 0 ? 0.9 : 0.35
-
-                Behavior on opacity {
-                    NumberAnimation { duration: Theme.normalDuration }
-                }
-            }
-
-            Rectangle {
-                visible: root.mail.unreadCount > 0
-                x: parent.width - width / 2 - 1
-                y: -width / 2 + 2
-                width: 8
-                height: 8
-                radius: 4
-                color: Theme.surimiOrange
-                border.width: 1.5
-                border.color: root.surfaceColor
-            }
-        }
-    }
-
     Rectangle {
         id: barBackground
         anchors {
@@ -478,8 +437,6 @@ PanelWindow {
                 DndWidget { visible: root.primary }
 
                 ClockWidget {}
-
-                MailWidget { visible: root.primary }
             }
 
             Row {

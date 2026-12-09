@@ -64,7 +64,6 @@ in
     ./desktop/cua-driver.nix
     ./desktop/watch.nix
     ./desktop/voxtype.nix
-    ./pimalaya.nix
     ../../modules/home/agents
     ../../modules/home/cli
     ../../modules/home/camofox/linux.nix
