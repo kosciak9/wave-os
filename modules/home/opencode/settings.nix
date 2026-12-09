@@ -49,16 +49,34 @@ let
     });
   # Asks the user for a secret in a desktop dialog that hides it, keeps it in the server's memory
   # and redacts it from everything sent to the model. Opencode itself provides @opencode/plugin.
-  blindfold = pkgs.fetchzip {
-    url = "https://registry.npmjs.org/opencode-blindfold/-/opencode-blindfold-0.5.1.tgz";
-    hash = "sha256-1mwW7p3Y4ddyQUDRSDsTH492Q/CX745Rtb5cXU8eZxY=";
+  # The patch adds options.ots.url: when no dialog client answers, the get tool's error tells the
+  # agent to ask the owner for a one-time link on that Onetime Secret server, and get accepts the
+  # link as "link", reveals it anonymously (which burns it) and stores the value like a dialog
+  # answer. The phone app runs no plugin GUI, so this is its way to hand over a secret.
+  # Observed on onetimesecret/onetimesecret:v0.26.21: a secret link is <origin>/secret/<key> with a
+  # 62-character base36 key; POST <origin>/api/v2/guest/secret/<key>/reveal with {"continue":"true"}
+  # needs no auth and answers 200 {"record":{"secret_value":...}} once, then 404
+  # {"error_type":"RecordNotFound"} for a used, expired or unknown key. A plain GET of the
+  # /secret/<key> page only serves the web app and does not burn the key, and the sender's receipt is
+  # a different key on /receipt/<key>; the form's labels are "Expires in", "Passphrase" and
+  # "Create a secret link", and the created link sits in a box beside a copy button.
+  blindfold = pkgs.applyPatches {
+    name = "opencode-blindfold-0.5.1-ots-link";
+    src = pkgs.fetchzip {
+      url = "https://registry.npmjs.org/opencode-blindfold/-/opencode-blindfold-0.5.1.tgz";
+      hash = "sha256-1mwW7p3Y4ddyQUDRSDsTH492Q/CX745Rtb5cXU8eZxY=";
+    };
+    patches = [ ./blindfold/ots-link.patch ];
   };
   plugins = [
     {
       package = "${blindfold}";
-      # Without Code Mode the get tool only stores the secret and never returns it, so it
-      # reaches only shell commands that name it, each approved by the user.
-      options.codemode.enabled = false;
+      options = {
+        # Without Code Mode the get tool only stores the secret and never returns it, so it
+        # reaches only shell commands that name it, each approved by the user.
+        codemode.enabled = false;
+        ots.url = "https://one.d.alergeek.me";
+      };
     }
   ];
 in
