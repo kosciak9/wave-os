@@ -131,8 +131,10 @@ in
             # browser_server_host: without the desktop app the browser tools drive a headless Chromium
             # here instead of reporting `[browser.not_attached]`. browser_agent_cursor and
             # browser_comment_capture: the desktop pane draws the agent's pointer and attaches the element
-            # a comment is about. The variable wins over a repository's own `experimental` settings.
-            "OPENCODE_FLAGS=artifacts,full_codemode,codemode_agents,sqlite_fts,browser_server_host,browser_agent_cursor,browser_comment_capture"
+            # a comment is about. todo: the todowrite tool and the plan pill above the composer (opt-in
+            # only: the wildcards skip it).
+            # The variable wins over a repository's own `experimental` settings.
+            "OPENCODE_FLAGS=artifacts,full_codemode,codemode_agents,sqlite_fts,browser_server_host,browser_agent_cursor,browser_comment_capture,todo"
             # The server browser's Chromium; without it browser_server_host stays off.
             "OPENCODE_BROWSER_EXECUTABLE=${pkgs.playwright-driver.components.chromium-headless-shell}/chrome-headless-shell-linux64/chrome-headless-shell"
           ];
