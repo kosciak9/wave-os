@@ -100,6 +100,21 @@
         "x-systemd.device-timeout=30s"
       ];
     };
+    # Agents leave gigabytes of work files in /tmp. nofail keeps booting on the root SSD's /tmp
+    # when the scratch disk is missing; x-systemd.before restores the ordering nofail drops, so
+    # services do not write to /tmp before it is mounted over.
+    "/tmp" = {
+      device = "/dev/disk/by-label/ZILEAN_SCRATCH";
+      fsType = "btrfs";
+      options = [
+        "subvol=tmp"
+        "noatime"
+        "compress=zstd"
+        "nofail"
+        "x-systemd.device-timeout=30s"
+        "x-systemd.before=local-fs.target"
+      ];
+    };
     # T3 Code is no longer in use; its 8.6 GiB of state stays here as an archive, off the root SSD.
     "/home/kosciak/.t3" = {
       device = "/dev/disk/by-label/ZILEAN_SCRATCH";
