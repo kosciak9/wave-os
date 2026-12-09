@@ -29,8 +29,8 @@ are available.
 
 If either is missing, stop before editing anything and tell the user in one
 short message that this skill needs a PR watch, naming what is missing. Do not
-substitute a hand-rolled watcher, a polling loop, or a different reviewer, and
-do not run a partial version of this workflow.
+substitute a hand-rolled watcher, a polling loop, or a review outside
+`sol-loop`, and do not run a partial version of this workflow.
 
 ## What the request grants
 
@@ -46,7 +46,8 @@ do not run a partial version of this workflow.
 
 ## What it does not grant
 
-- Production changes, deployments, activations, or deleting user data.
+- Production changes, deployments or activations beyond what merging the PR
+  itself starts, or deleting user data.
 - Force-pushing any other branch, closing someone else's PR, or rewriting
   another task's work.
 - Bypassing branch protection, required reviews, or `--admin` merges.
@@ -83,8 +84,9 @@ hand off instead of overriding them.
 ## Steps
 
 1. **Finish the change.** The smallest change that satisfies the request. Fix
-   the case that happened, not every case that could. Do not work directly on
-   the default branch: create a branch or a worktree first.
+   the case that happened, not every case that could. Commit on a task branch,
+   never on the default branch: after editing a clean default checkout,
+   `git switch -c <branch>` before committing.
 2. **Prove it.** Evidence observed in this task, for every edit in the diff:
    yours, or a delegate's whose commands and output you checked. Reproduce the
    original failure, apply the fix, watch the same reproduction pass. Run the
@@ -112,7 +114,8 @@ hand off instead of overriding them.
    anything you left out.
 
 Start the watch from `babysit-pr` so an event wakes you, and stop it before you
-hand back.
+hand back. If you moved a primary checkout to the task branch, switch it back to
+the default branch before you hand back; the pushed branch keeps the work.
 
 ## Merge gate
 

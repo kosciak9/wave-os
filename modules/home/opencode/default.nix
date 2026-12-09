@@ -60,7 +60,7 @@ let
       # Filled at launch from the gateway; see packages/agent-gateway.nix.
       models = {
         # Sol's delegation briefs degrade with longer context.
-        "gpt-6.1-sol".limit = {
+        "gpt-6.2-sol".limit = {
           context = 500000;
           input = 500000;
           output = 128000;

@@ -71,8 +71,8 @@ A name must be _short_, _intuitive_, and _descriptive_:
 
 ### No contractions
 
-Contractions only reduce readability. Finding a short, descriptive name may be
-hard, but that is no excuse for contracting one.
+Spell names out in full: contractions make them harder to read. If the full name
+is too long, find a different short word rather than contracting this one.
 
 > ```js
 > /* Bad */

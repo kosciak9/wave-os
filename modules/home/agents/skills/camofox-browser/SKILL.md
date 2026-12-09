@@ -1,16 +1,17 @@
 ---
 name: camofox-browser
 description:
-  "Browser automation through the camofox CLI. Use whenever you need to open,
-  read, click or screenshot a web page."
+  "Browser automation through the camofox CLI, for public web pages. Where the
+  host's instructions put the OpenCode `browser` tools first, use camofox only
+  when they cannot do the job."
 when_to_use:
-  "'otwórz stronę', 'sprawdź w przeglądarce', 'kliknij', web research that needs
-  a real browser, any camofox command."
+  "Public web pages and `*.wave.exposed` previews when the `browser` tools
+  cannot handle them, any camofox command."
 ---
 
 # Camofox browser
 
-Use the installed `camofox` CLI rather than arbitrary browser automation. It
+Drive Camofox with the installed `camofox` CLI, not with your own scripts. It
 talks to the local Camofox browser service and returns accessibility snapshots
 with element refs.
 

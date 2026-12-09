@@ -12,7 +12,7 @@ description:
 
 The job is to make the PR correct and current, not to narrate waiting. Works in
 any repository: discover the checks and merge rules from the repository's
-instructions and the base branch ruleset instead of assuming the defaults below.
+instructions and the base branch ruleset instead of assuming them.
 
 ## Watching
 
