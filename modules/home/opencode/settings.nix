@@ -52,7 +52,9 @@ let
   # The patch adds options.ots.url: when no dialog client answers, the get tool's error tells the
   # agent to ask the owner for a one-time link on that Onetime Secret server, and get accepts the
   # link as "link", reveals it anonymously (which burns it) and stores the value like a dialog
-  # answer. The phone app runs no plugin GUI, so this is its way to hand over a secret.
+  # answer. The phone app runs no plugin GUI, so this is its way to hand over a secret. The shell
+  # hook also names each secret on event.secretEnv, so a newer core redacts it from a command's
+  # on-disk output file.
   # Observed on onetimesecret/onetimesecret:v0.26.21: a secret link is <origin>/secret/<key> with a
   # 62-character base36 key; POST <origin>/api/v2/guest/secret/<key>/reveal with {"continue":"true"}
   # needs no auth and answers 200 {"record":{"secret_value":...}} once, then 404

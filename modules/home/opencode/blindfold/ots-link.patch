@@ -231,6 +231,20 @@
                      if (settings.codemode.enabled)
                          return { content: value };
                      return {
+@@ -315,8 +453,12 @@
+                 });
+             }
+             await ctx.shell.hook("create.before", (event) => {
+-                for (const name of mentioned(redactor.names(), event.command))
++                for (const name of mentioned(redactor.names(), event.command)) {
+                     event.env[name] = redactor.get(name);
++                    // Newer cores redact these names from the command's on-disk output file too;
++                    // older ones have no secretEnv field, and optional chaining skips it there.
++                    event.secretEnv?.push(name);
++                }
+             });
+         }
+         return () => {
 --- a/README.md
 +++ b/README.md
 @@ -70,6 +70,7 @@
