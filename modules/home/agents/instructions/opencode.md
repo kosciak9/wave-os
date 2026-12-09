@@ -12,6 +12,9 @@
   `SSH_KEY_PASSPHRASE="$SSH_KEY_PASSPHRASE" ssh-unlock`. If it reports a wrong
   passphrase, ask once more with `replace: true`; on any other failure, tell the
   user. Never ask for the passphrase in the chat.
+- When blindfold reports that no OpenCode TUI or Desktop responded, get a
+  one-time link from the user the way its error says and call it again with
+  `link`.
 - To show a chart, table or page in the conversation, publish it with
   `artifact_create` and link its `url` in the reply. The desktop app opens the
   link in its preview pane.

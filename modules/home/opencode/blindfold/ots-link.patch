@@ -1,0 +1,243 @@
+--- a/dist/server.js
++++ b/dist/server.js
+@@ -14,15 +14,33 @@
+ // Long enough for 1Password to ask the user to unlock it.
+ const ONEPASSWORD_TIMEOUT = 2 * 60_000;
+ const ONEPASSWORD_ACCOUNT = "my.1password.com";
+-function failure(name, status) {
++// Onetime Secret mints base36 secret keys (v0.26.21: 62 characters, 32 random bytes and an 8-byte tag).
++const OTS_KEY_PATTERN = /^[0-9a-z]{20,80}$/;
++// Long enough for the server to answer, short enough that a wedged link does not stall the tool.
++const OTS_TIMEOUT = 15_000;
++function otsSteps(settings, name) {
++    return [
++        "The user can hand it over through a one-time link instead. Relay these steps to them:",
++        `1. Open ${settings.ots.url} and paste the value of ${name} into the "Secret content goes here..." field, never into this chat.`,
++        `2. Under "Expires in" pick a short lifetime (5 minutes is enough), leave "Passphrase" empty, then press "Create a secret link".`,
++        `3. The page that opens shows the secret link in a box next to the copy button; it starts with ${settings.ots.url}/secret/. The address bar shows ${settings.ots.url}/receipt/... instead, which is not the link to send. Paste the secret link into the chat.`,
++        `When the user pastes the link, call this tool again with the same name and that link as the "link" parameter.`,
++        "Never open the link yourself: revealing it in a browser would burn the secret and show you its value.",
++    ].join(" ");
++}
++function failure(name, status, settings) {
+     if (status === "cancelled")
+         return `The user declined to provide ${name}.`;
++    // A Desktop window acks and then waits out the prompt timeout, so it needs the same way out.
++    const steps = settings.ots.url === undefined ? undefined : otsSteps(settings, name);
+     if (status === "timeout")
+-        return `Timed out waiting for the user to provide ${name}.`;
+-    return [
+-        `No OpenCode TUI with opencode-blindfold responded, so the user could not be asked for ${name}.`,
+-        "Ask the user to add opencode-blindfold to plugins in ~/.config/opencode/cli.json and restart the TUI.",
+-    ].join(" ");
++        return steps === undefined
++            ? `Timed out waiting for the user to provide ${name}.`
++            : `Timed out waiting for the user to provide ${name}. ${steps}`;
++    const reason = `No OpenCode TUI with opencode-blindfold responded, so the user could not be asked for ${name} in a dialog.`;
++    return steps === undefined
++        ? `${reason} Ask the user to add opencode-blindfold to plugins in ~/.config/opencode/cli.json and restart the TUI.`
++        : `${reason} ${steps}`;
+ }
+ function group(options, key) {
+     const value = options[key];
+@@ -60,6 +78,27 @@
+         throw new Error("opencode-blindfold 1password.account option must be a non-empty string");
+     return { account };
+ }
++function getOts(options) {
++    const url = group(options, "ots").url;
++    if (url === undefined)
++        return { url: undefined };
++    let parsed;
++    try {
++        parsed = new URL(url);
++    }
++    catch {
++        throw new Error("opencode-blindfold ots.url option must be a URL, e.g. https://secrets.example.com");
++    }
++    // Links are matched on their origin alone, so the option may name an https origin and nothing else.
++    if (parsed.protocol !== "https:" ||
++        parsed.username !== "" ||
++        parsed.password !== "" ||
++        parsed.pathname !== "/" ||
++        parsed.search !== "" ||
++        parsed.hash !== "")
++        throw new Error("opencode-blindfold ots.url option must be an https origin without a path, e.g. https://secrets.example.com");
++    return { url: parsed.origin };
++}
+ function getSettings(options) {
+     const shell = group(options, "shell");
+     const codemode = group(options, "codemode");
+@@ -68,6 +107,7 @@
+         codemode: { enabled: boolean(codemode, "codemode", "enabled", true) },
+         secrets: getSecrets(options),
+         onepassword: getOnePassword(options),
++        ots: getOts(options),
+     };
+     if (!settings.shell.enabled && !settings.codemode.enabled) {
+         throw new Error("opencode-blindfold needs shell.enabled or codemode.enabled, otherwise secrets cannot be used");
+@@ -107,7 +147,9 @@
+     return [
+         `When a task needs a secret such as an API key, token, or password, call ${call}; it asks the user privately if the secret isn't stored yet.`,
+         settings.secrets.size > 0 ? `The user has configured these secrets: ${[...settings.secrets.keys()].join(", ")}.` : undefined,
+-        "Never ask the user to paste secrets into the chat.",
++        settings.ots.url === undefined
++            ? "Never ask the user to paste secrets into the chat."
++            : `Never ask the user to paste secrets into the chat; a one-time link from ${settings.ots.url} is not the secret and may be pasted there.`,
+         "Secret values are redacted from tool output, so you won't see them even if you print them; you'll see `[REDACTED:NAME]` instead.",
+     ].filter(Boolean).join(" ");
+ }
+@@ -126,6 +168,9 @@
+             ? "Returns the value to the running code only; use it directly, e.g. in a fetch header."
+             : "The value is never returned to you.",
+         ...shellUsage(settings),
++        settings.ots.url === undefined
++            ? undefined
++            : `If no dialog client answered, the user can paste a one-time link from ${settings.ots.url} into the chat; passing it as link burns the secret there and stores it here.`,
+     ].filter(Boolean).join(" ");
+ }
+ const NAME_INPUT = {
+@@ -133,6 +178,77 @@
+     pattern: NAME_PATTERN,
+     description: "Environment-variable style name, e.g. GITHUB_TOKEN",
+ };
++const LINK_INPUT = {
++    type: "string",
++    minLength: 1,
++    description: 'One-time secret link from the configured Onetime Secret server, e.g. "https://secrets.example.com/secret/<key>". Reading it burns it, so never open the link yourself.',
++};
++// Strict on purpose: the link decides which server is contacted, so only the configured origin may pass.
++function secretKey(otsUrl, link) {
++    let url;
++    try {
++        url = new URL(link);
++    }
++    catch {
++        throw new Error(`The link must be the link the user copied from ${otsUrl}. Nothing was stored.`);
++    }
++    if (url.origin !== otsUrl || url.search !== "" || url.hash !== "")
++        throw new Error(`The link must be an https link on ${otsUrl}, e.g. ${otsUrl}/secret/<key>. Nothing was stored.`);
++    const match = /^\/secret\/([^/]+)$/.exec(url.pathname);
++    if (!match || !OTS_KEY_PATTERN.test(match[1])) {
++        // The page a user lands on after creating a secret is the receipt, and its address bar keeps
++        // that receipt URL; pasting it is the most likely mistake.
++        if (/^\/(receipt|private)\//.test(url.pathname))
++            throw new Error(`That is the receipt page link, not the secret link: the one to copy starts with ${otsUrl}/secret/ and is shown on the page after "Create a secret link". Nothing was stored.`);
++        throw new Error(`The link is not a secret link on ${otsUrl}: it must look like ${otsUrl}/secret/<key>. Nothing was stored.`);
++    }
++    return match[1];
++}
++// An anonymous reveal of the link's key: the same call the Onetime Secret web app makes. It burns the
++// secret and returns it in record.secret_value; a used, expired or unknown key answers 404 RecordNotFound.
++// Responses are never echoed, because a success body holds the value and errors must not carry it.
++async function readOneTimeLink(settings, name, link, signal) {
++    const key = secretKey(settings.ots.url, link);
++    const endpoint = `${settings.ots.url}/api/v2/guest/secret/${encodeURIComponent(key)}/reveal`;
++    // The tool call's own signal ends the request when it is stopped; the timeout ends a hung server.
++    const timeout = AbortSignal.timeout(OTS_TIMEOUT);
++    let response;
++    try {
++        response = await fetch(endpoint, {
++            method: "POST",
++            headers: { accept: "application/json", "content-type": "application/json" },
++            body: JSON.stringify({ continue: "true" }),
++            redirect: "error",
++            // AbortSignal.any needs a recent runtime; without it the timeout still ends the request.
++            signal: signal === undefined || typeof AbortSignal.any !== "function" ? timeout : AbortSignal.any([timeout, signal]),
++        });
++    }
++    catch {
++        // The request may have reached the server and burned the link before the connection died.
++        if (signal?.aborted === true)
++            throw new Error(`The call was stopped while reading the link for ${name}, so the link may be used up and nothing was stored. Ask the user for a new one-time link if ${name} is still needed.`);
++        throw new Error(`Couldn't reach ${settings.ots.url} to read the link for ${name}: the request failed and the server may have used the link before that, so nothing was stored and the link may be spent. Ask the user for a new one-time link and call this tool again with it.`);
++    }
++    if (response.status === 404)
++        throw new Error([
++            `The link for ${name} was already opened or has expired, so nothing was stored.`,
++            "If neither the user nor an earlier failed attempt opened it, someone else may have read the secret, so it is then exposed and needs a new link.",
++            `Either way, tell the user and ask for a new one-time link.`,
++        ].join(" "));
++    if (!response.ok)
++        throw new Error(`Couldn't read the link for ${name}: ${settings.ots.url} answered HTTP ${response.status}, so nothing was stored. Ask the user for a new one-time link if ${name} is still needed.`);
++    let body;
++    try {
++        body = await response.json();
++    }
++    catch {
++        throw new Error(`The link for ${name} was opened but ${settings.ots.url} answered with something unreadable, so the secret may be used up and nothing was stored. Ask the user for a new one-time link.`);
++    }
++    const value = body?.record?.secret_value;
++    if (typeof value !== "string" || value === "")
++        throw new Error(`The link for ${name} gave no secret value, which a passphrase on the secret causes; the link is spent and nothing was stored. Ask the user for a new link without a passphrase.`);
++    return value;
++}
+ export default Plugin.define({
+     id: "blindfold",
+     async setup(ctx) {
+@@ -216,13 +332,32 @@
+                 return value;
+             });
+         }
++        // Reveals have their own queue: a pasted link must not wait behind a dialog that can stay open for PROMPT_TIMEOUT.
++        let linkQueue = Promise.resolve();
++        function serialLink(task) {
++            const next = linkQueue.then(task, task);
++            linkQueue = next.catch(() => undefined);
++            return next;
++        }
++        // A link always replaces the stored value: the user made it for this request.
++        async function obtainFromLink(name, link, signal) {
++            if (!new RegExp(NAME_PATTERN).test(name))
++                throw new Error(`Secret name must match ${NAME_PATTERN}`);
++            if (settings.ots.url === undefined)
++                throw new Error("The link parameter needs the opencode-blindfold ots.url option, which this service does not set. Nothing was stored.");
++            return serialLink(async () => {
++                const value = await readOneTimeLink(settings, name, link, signal);
++                redactor.set(name, value);
++                return value;
++            });
++        }
+         async function resolve(request) {
+             const { name } = request;
+             const source = settings.secrets.get(name);
+             if (source === undefined) {
+                 const answer = await ask(request);
+                 if (answer.status !== "submitted")
+-                    throw new Error(failure(name, answer.status));
++                    throw new Error(failure(name, answer.status, settings));
+                 return answer.value;
+             }
+             if (source === "")
+@@ -245,6 +380,7 @@
+                         name: NAME_INPUT,
+                         reason: { type: "string", minLength: 1, description: "Why the secret is needed, shown to the user if it must be entered" },
+                         replace: { type: "boolean", description: "Ask the user again even if the secret is already stored" },
++                        link: LINK_INPUT,
+                     },
+                     required: ["name"],
+                     additionalProperties: false,
+@@ -255,9 +391,11 @@
+                     ? { namespace: NAMESPACE, codemode: true, pinned: true }
+                     : { namespace: NAMESPACE, codemode: false },
+                 async execute(input, context) {
+-                    const { name, reason, replace } = input;
++                    const { name, reason, replace, link } = input;
+                     await context.progress({ title: `Secret ${name}` });
+-                    const value = await obtain({ sessionID: context.sessionID, name, reason: reason ?? `The agent needs ${name}.`, replace });
++                    const value = link === undefined
++                        ? await obtain({ sessionID: context.sessionID, name, reason: reason ?? `The agent needs ${name}.`, replace })
++                        : await obtainFromLink(name, link, context.signal);
+                     if (settings.codemode.enabled)
+                         return { content: value };
+                     return {
+--- a/README.md
++++ b/README.md
+@@ -70,6 +70,7 @@
+ - `shell.enabled`: set secrets as environment variables for shell commands that name them.
+ - `shell.approve`: ask for your approval before running shell commands that name a secret.
+ - `codemode.enabled`: provide `blindfold.get` in Code Mode. When `false`, it's a regular tool that never returns the value. At least one of `shell.enabled` and `codemode.enabled` must be `true`.
++- `ots.url`: an [Onetime Secret](https://onetimesecret.com) server, as an https origin such as `https://secrets.example.com`. When no TUI or Desktop window answers within 5 seconds, and when a window acknowledges but the prompt then times out, the agent's error tells it to ask you to create a one-time link on that server and to call `get` again with the same name and the link as `link`. The plugin then reveals the link anonymously (which burns it), stores the value exactly as a dialog answer would, and never shows it. Links are accepted only from that origin and only at `/secret/<key>`, so the sender's `/receipt/<key>` page is refused with a hint; if the link was already opened or has expired, the agent is told to report that the secret may have been read by someone else, and a failed request is reported as possibly having spent the link rather than as a leak. Leave `ots.url` unset to disable it.
+ 
+ ### Configured secrets
+ 
