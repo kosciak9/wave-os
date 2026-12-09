@@ -2,27 +2,26 @@
 name: agent-browser
 description:
   "Fallback headless Chromium through the agent-browser CLI. Prefer the OpenCode
-  `browser` tools (the desktop app's preview pane) and, on wave-os hosts, the
-  `playwright` MCP server; use this when either is missing or cannot do what you
-  need, e.g. in AV sandboxes, where the `browser` tools click through pages but
-  cannot save screenshots or videos, so captures for the reply come from here."
+  `browser` tools, which take screenshots, set window sizes and record videos
+  themselves, and on wave-os hosts the `playwright` MCP server; use this only
+  when they are missing or cannot do what you need, such as PDFs or file uploads
+  in an AV sandbox."
 when_to_use:
-  "'zrób zrzut strony', 'kliknij w działającej aplikacji', 'nagraj krótki
-  filmik', UI checks when the desktop app or the playwright MCP cannot do them,
-  any agent-browser command."
+  "'zapisz stronę jako PDF', 'wgraj plik w formularz', 'nagraj trace', UI checks
+  the `browser` tools or the playwright MCP cannot do (PDFs, file uploads and
+  downloads, traces), any agent-browser command."
 ---
 
 # agent-browser
 
 This is the fallback browser. In OpenCode the `browser` tools come first: they
-drive the desktop app's preview pane, which the owner sees. On a wave-os host
-without the desktop app they drive a headless Chromium on the host, and the
-`playwright` MCP server covers the window sizes, color schemes and videos they
-refuse there. Reach for `agent-browser` when the preferred tool is missing or
-cannot do what you need: in AV sandboxes the `browser` tools click through pages
-but cannot save screenshots or videos, so the captures for your reply come from
-here even with the desktop app attached. It runs headless Chromium and returns
-accessibility snapshots with `@eN` refs, so you act without parsing HTML.
+drive the desktop app's preview pane, a headless Chromium on a wave-os host
+without the desktop app, or the Chromium inside an AV sandbox, and they take
+screenshots, set window sizes and color schemes and record videos. On wave-os
+hosts the `playwright` MCP server covers what they lack, such as PDFs. Reach for
+`agent-browser` when neither is available or can do what you need. It runs
+headless Chromium and returns accessibility snapshots with `@eN` refs, so you
+act without parsing HTML.
 
 The CLI ships the guide for its own version; read it once instead of guessing
 flags: `agent-browser skills get core` (`--full` for the whole command
