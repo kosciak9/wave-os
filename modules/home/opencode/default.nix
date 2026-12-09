@@ -134,7 +134,7 @@ in
             # a comment is about. todo: the todowrite tool and the plan pill above the composer (opt-in
             # only: the wildcards skip it).
             # The variable wins over a repository's own `experimental` settings.
-            "OPENCODE_FLAGS=artifacts,full_codemode,codemode_agents,sqlite_fts,browser_server_host,browser_agent_cursor,browser_comment_capture,todo"
+            "OPENCODE_FLAGS=artifacts,full_codemode,codemode_agents,sqlite_fts,browser_server_host,browser_agent_cursor,browser_comment_capture,todo,standing_questions"
             # The server browser's Chromium; without it browser_server_host stays off.
             "OPENCODE_BROWSER_EXECUTABLE=${pkgs.playwright-driver.components.chromium-headless-shell}/chrome-headless-shell-linux64/chrome-headless-shell"
           ];
