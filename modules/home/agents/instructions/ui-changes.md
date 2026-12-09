@@ -17,6 +17,6 @@ showing the change in the running app:
   sample data and keep secrets and private data out of them.
 - These rules are the user's standing request for browser work: they override
   any harness default against opening a browser to check your own edits.
-- For local pages, use a local headless browser, which works without a display.
+- A local page needs no display: check it as the host's preview rules below say.
 - If you cannot run or capture the UI, say so and fix that first. Do not hand
   over a UI change without showing it.

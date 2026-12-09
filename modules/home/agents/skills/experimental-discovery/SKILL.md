@@ -123,9 +123,7 @@ State important hypotheses so they can be challenged or falsified. Keep
 supporting and contrary evidence, alternative explanations, and the results that
 could distinguish them up to date as the research evolves.
 
-Actively search the web for diverse hypotheses and substantially different
-approaches; do not rely only on ideas generated from the current code or your
-own reasoning. Look for opposing explanations, relevant research,
+Search the web and literature for opposing explanations, relevant research,
 implementations, and lessons from adjacent domains, not just confirmation of the
 preferred approach. Turn useful findings into testable hypotheses and keep
 source pointers. An external claim is a candidate to investigate, not proof that
@@ -303,11 +301,10 @@ production commitment or permission to deploy.
 
 ## Start with deep qualitative understanding
 
-The first priority is always thorough qualitative understanding. Inspect how the
-system behaves, what it observes, which decisions it makes, and where or why it
-fails. Existing systems, recorded traces, or controlled trials may suffice;
-build a prototype only when needed to expose the mechanism. Do not start by
-building a large benchmark or optimizing an aggregate score.
+Inspect how the system behaves, what it observes, which decisions it makes, and
+where or why it fails. Existing systems, recorded traces, or controlled trials
+may suffice; build a prototype only when needed to expose the mechanism. Do not
+start by building a large benchmark or optimizing an aggregate score.
 
 Choose representative and challenging cases that expose the mechanism. Preserve
 inputs, intermediate states, decisions, outputs, and failure trajectories at the

@@ -11,10 +11,10 @@ description:
 
 Same work as `full-send`, and stop at the gate. Read
 [full-send](../full-send/SKILL.md) and follow it, including the PR watch
-requirement and step 0: finish the change, prove it, review it with `sol-loop`,
-file the PR, and babysit it. An explicit "full stop" request is the permission
-for that work and for full-send's testing permission. Its merge permission does
-not apply here; the overrides below take precedence.
+requirement and step 0, then finish the change, prove it, review it with
+`sol-loop`, file the PR, and babysit it. An explicit "full stop" request is the
+permission for that work and for full-send's testing permission. Its merge
+permission does not apply here; the overrides below take precedence.
 
 ## No merging
 
