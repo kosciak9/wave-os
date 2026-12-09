@@ -3,10 +3,11 @@ name: theory-of-mind
 description:
   Write every output for whoever reads it next - the user, a subagent, a
   reviewer, a future agent or engineer - assuming they have only what ships with
-  it, and check that with a cold reader that has exactly that context. Use
-  before sending a subagent brief or a handoff, when finishing code, comments,
-  docs, commit messages and PR descriptions, and before a final report - 'czy to
-  zrozumie', 'bez kontekstu', 'samodzielne', 'cold read'.
+  it, and check fan-out briefs and the commit and PR text of non-trivial changes
+  with a cold reader that has exactly that context. Use before sending a
+  subagent brief or a handoff, when finishing code, comments, docs, commit
+  messages and PR descriptions, and before a final report - 'czy to zrozumie',
+  'bez kontekstu', 'samodzielne', 'cold read'.
 ---
 
 # Theory of mind
@@ -46,8 +47,7 @@ Then write for that column:
 Check the output with a second agent that has only the next reader's context.
 That isolation is the point: the reader gets the prompt below, the output and
 what the real reader would have, and nothing from this session - not the
-conversation, your plan or your reasoning. Most often the reader is the user:
-then it gets exactly the message the user will see.
+conversation, your plan or your reasoning.
 
 1. Start the reader on `cliproxy/morph/dsv41flash`:
    - Self-contained text (a brief, report, question): one `llm()` call (no
@@ -82,7 +82,7 @@ then it gets exactly the message the user will see.
    the real reader fills on their own, such as general knowledge of their own
    tools. Re-run only after substantial fixes; stop after two rounds.
 
-Skip the cold read for short, routine outputs whose reader already shares the
-context: a progress update, a subagent's report to the parent that holds its
-brief, a small edit whose code needs no explanation. Do it for every brief that
-fans out to several subagents, before the fan-out.
+Run the cold read on a brief before it fans out to many subagents, where one gap
+repeats in every child, and on the commit message and PR description of a
+non-trivial change. Other outputs get the writing rules above without a cold
+read, unless the user asks for one.
