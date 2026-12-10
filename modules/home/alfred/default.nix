@@ -1107,6 +1107,15 @@ let
       else
         podman volume create --label io.wave-os.component=${component} "$volume" >/dev/null
       fi
+      # The agent runs as node (uid 1000) and creates files there, e.g. secrets.json, so the top
+      # directory must be node's. A root-owned one, e.g. of a volume moved in from another host,
+      # lets node write its own files but create none (EACCES).
+      state_directory=$(podman volume inspect --format '{{.Mountpoint}}' "$volume")
+      state_owner=$(podman unshare stat -c %u:%g "$state_directory")
+      if [[ "$state_owner" != 1000:1000 ]]; then
+        printf 'state volume owned by %s; giving it to node (1000:1000)\n' "$state_owner" >&2
+        podman unshare chown 1000:1000 "$state_directory"
+      fi
       put_secret() {
         if podman secret exists "$1"; then
           podman secret inspect "$1" |
