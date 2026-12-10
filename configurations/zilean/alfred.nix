@@ -118,7 +118,6 @@ in
       ../../modules/home/alfred
       ../../modules/home/anytype
       ../../modules/home/camofox/linux.nix
-      ../../modules/home/frida
       ../../modules/home/lightpanda
       ../../modules/home/slack-mirror
       ../../modules/home/zsh
