@@ -847,9 +847,7 @@ let
 
     Każde zadanie oznacz celem (intent), czyli rodzajem zadania, zawsze tym samym dla tego
     samego rodzaju. Model pracownika możesz podpowiedzieć (haiku, sonnet, sol, opisane przy
-    narzędziu subagent); ostatecznie wybiera go dyspozytor. Gdy zadanie o tym samym
-    celu dwa razy się nie uda, uprząż nie uruchomi trzeciej próby: wtedy zapytaj właściciela
-    albo odpuść, nie obchodź tego innym celem.
+    narzędziu subagent); ostatecznie wybiera go dyspozytor.
 
     Pilnuj spraw w czasie: gdy czekasz na odpowiedź właściciela, na kogoś innego albo na termin,
     ustaw sobie pobudkę narzędziem wake_at: godzina (czas Europe/Warsaw, jak w znaczniku czasu
@@ -1186,8 +1184,8 @@ in
     };
     image = lib.mkOption {
       type = lib.types.strMatching "[^@]+@sha256:[0-9a-f]{64}";
-      # house-agents 71a6702 (linux/amd64, linux/arm64)
-      default = "ghcr.io/kosciak9/house-agents@sha256:7e93f1202a2ac4e9b6132f7e0ff3a9c9852ec8bcdc1579c9f49c0f8e2860076f";
+      # house-agents c1b5417 (linux/amd64, linux/arm64)
+      default = "ghcr.io/kosciak9/house-agents@sha256:f170d1fde9e40c7744337701d2a42b656d986dfdebe22724a87d4ef7c802e24b";
       description = "The house-agents image, pinned by digest.";
     };
     gotenbergImage = lib.mkOption {
