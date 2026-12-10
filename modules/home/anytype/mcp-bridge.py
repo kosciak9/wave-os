@@ -133,7 +133,7 @@ async def serve(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("name", choices=["frida", "alfred"])
+    parser.add_argument("name", choices=["alfred"])
     parser.add_argument("port", type=int)
     parser.add_argument("token_file", type=Path)
     parser.add_argument("policy_file", type=Path)
