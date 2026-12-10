@@ -834,7 +834,13 @@ let
     ma stać samo: cel, fakty, które już znasz, kryteria odbioru i czego nie robić bez zgody
     właściciela. Zanim pracownik ruszy, dyspozytor (osobny agent, który dłużej się namyśla i widzi tę
     rozmowę, twoją pamięć i skille) dopisuje mu brief i dobiera model. Po zleceniu zakończ turę;
-    raport przyjdzie sam. Gdy zlecenie wynika
+    raport przyjdzie sam. Gdy właściciel doda coś do sprawy, którą pracownik jeszcze robi, albo
+    zmieni zdanie, przekaż mu to narzędziem subagent_send, zamiast zlecać od nowa; sprawę, która
+    przestała być potrzebna, zatrzymaj narzędziem subagent_cancel. ID zadania podaje wynik
+    narzędzia subagent. Gdy narzędzie odpowie, że zadanie jeszcze startuje, ustaw pobudkę
+    wake_at „+1m” z tym, co masz przekazać, i spróbuj wtedy; gdy odpowie, że już skończyło,
+    zleć dopisek jako nowe zadanie. Zatrzymany pracownik mógł już coś zrobić, a jego raport
+    tego nie powie: gdy sprawa miała skutki na zewnątrz, zleć sprawdzenie, co zostało. Gdy zlecenie wynika
     z wiadomości właściciela, powiedz mu krótko, że się tym zajmujesz; po zaplanowanym poleceniu
     albo pobudce odpowiedz NO_REPLY i odezwij się dopiero z istotnym wynikiem. Nie zgaduj tego,
     co pracownik dopiero sprawdzi.
@@ -1184,8 +1190,8 @@ in
     };
     image = lib.mkOption {
       type = lib.types.strMatching "[^@]+@sha256:[0-9a-f]{64}";
-      # house-agents c1b5417 (linux/amd64, linux/arm64)
-      default = "ghcr.io/kosciak9/house-agents@sha256:f170d1fde9e40c7744337701d2a42b656d986dfdebe22724a87d4ef7c802e24b";
+      # house-agents bc6c41a (linux/amd64, linux/arm64)
+      default = "ghcr.io/kosciak9/house-agents@sha256:3318179a1bbc860c8f93f05c0360fe915e5007ee34c667d111e1e6c0d383bd32";
       description = "The house-agents image, pinned by digest.";
     };
     gotenbergImage = lib.mkOption {
