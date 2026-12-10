@@ -776,12 +776,43 @@ let
 
   '';
 
+  # house-agents' secret_get: the owner gives a secret in the chat past the conversation, and it is
+  # kept in the data volume (secrets.json) across restarts. Workers use secrets; Alfred names them.
+  secretGuidance = ''
+    Hasła, klucze API i tokeny bierzesz w skrypcie codemode przez secret_get: nazwa jak zmienna
+    środowiskowa (np. GITHUB_TOKEN) i powód, który zobaczy właściciel. Gdy sekretu nie ma, bot
+    sam poprosi o niego właściciela w czacie, poza tą rozmową, i zapamięta go na stałe; replace
+    prosi o nową wartość, gdy stara przestała działać. Nigdy nie proś właściciela, żeby wpisał
+    sekret w rozmowie. Wartość podawaj w tym samym skrypcie tylko jako dane logowania usługi, do
+    której należy; nigdy w treści, którą narzędzia zapisują lub przekazują dalej (briefy opencode,
+    szkice, notatki, wiadomości), i nigdy w przeglądarce. Wartości nie wypisuj, nie zwracaj i nie
+    zapisuj w pamięci, notatniku, skillach ani plikach; w wynikach widzisz ją jako [REDACTED:NAZWA].
+    Same nazwy sekretów możesz zapisywać.
+
+  '';
+  frontSecretGuidance = ''
+    Sekretów (haseł, kluczy API, tokenów) nie bierzesz sam: pracownik pobiera je przez secret_get,
+    a bot prosi o nie właściciela w czacie, poza tą rozmową. W zleceniu podaj tylko nazwę sekretu
+    (np. GITHUB_TOKEN), nigdy wartość, i nie proś o sekret w rozmowie. Gdy właściciel sam napisze
+    sekret w rozmowie, nie przepisuj go do zleceń, pamięci ani notatnika: poradź mu, żeby go
+    zmienił, a pracownik poprosi o nowy przez secret_get z replace. Nazwy sekretów (nigdy wartości)
+    zapisz w skillu i używaj zawsze tych samych, żeby właściciel nie podawał sekretu dwa razy.
+
+  '';
   sandboxGuidance = ''
     MCP sandbox daje sandboksy: kontenery z Pythonem i internetem, bez dostępu do sieci lokalnej,
     hosta i innych kontenerów. create uruchamia sandboks, run
     wykonuje w nim kolejne polecenia basha, a close usuwa go, gdy skończysz; po TTL bez poleceń
     znika sam. Pliki zostają w nim do końca, katalog roboczy i zmienne nie przechodzą między
-    poleceniami. Trwały jest tylko wspólny /workspace. Nie przekazuj sandboksom haseł ani tokenów.
+    poleceniami. Trwały jest tylko wspólny /workspace. Sekret z secret_get możesz wstawić do
+    polecenia run, gdy zadanie naprawdę go wymaga: tylko dla usługi, której dotyczy, jako zmienną
+    tego jednego polecenia, w apostrofach basha, z każdym apostrofem wartości zamienionym na '\'''.
+    Przypisz ją na początku osobno (TOKEN='…'; curl -H "Authorization: Bearer $TOKEN" …); prefiks
+    (GH_TOKEN='…' gh api user) działa tylko dla programu, który sam czyta tę zmienną. HOME to
+    /workspace, więc nie loguj się narzędziami, które zapamiętują poświadczenia (gh auth login,
+    npm czy docker login), i nie wstawiaj sekretu w adresy URL ani w pliki. W poleceniu
+    z sekretem nie uruchamiaj kodu z sieci (pip install, npx); sekretu nie wypisuj i nie wysyłaj
+    nigdzie poza tę usługę.
 
     /skills/unbroker to skill unbroker (z agenta Hermes) do usuwania danych osobowych z data
     brokerów i wyszukiwarek osób. Zanim go użyjesz, przeczytaj /skills/unbroker/SKILL.md;
@@ -880,8 +911,9 @@ let
     sprawdzeń i krótkich zadań. Model wskazany przez Alfreda traktuj jako podpowiedź. Napisz
     brief: cel, fakty potrzebne do zadania, czego nie robić bez zgody właściciela i co ma
     wrócić w raporcie. Zachowaj wszystkie konkrety z zadania Alfreda (nazwy, liczby,
-    identyfikatory, linki, ścieżki). Długość briefu dopasuj do zadania: proste sprawdzenie to
-    kilka zdań, złożona praca dostaje pełny brief. Nie dodawaj zadań, o które nikt nie prosił, i nie
+    identyfikatory, linki, ścieżki), ale nigdy wartości haseł, tokenów ani kluczy: podaj tylko
+    nazwę sekretu, który pracownik weźmie przez secret_get. Długość briefu dopasuj do zadania:
+    proste sprawdzenie to kilka zdań, złożona praca dostaje pełny brief. Nie dodawaj zadań, o które nikt nie prosił, i nie
     zmyślaj faktów; czego nie wiesz, każ pracownikowi ustalić. Popraw błędy Alfreda (daty,
     kto co powiedział).
   '';
@@ -949,7 +981,7 @@ let
     const luna = { provider: "openrouter", modelId: "openai/gpt-6-luna", thinkingLevel: "low" } as const;
 
     export default {
-        prompt: prompt + ${builtins.toJSON (proactivityGuidance + frontGuidance)},
+        prompt: prompt + ${builtins.toJSON (proactivityGuidance + frontGuidance + frontSecretGuidance)},
     	// Alfred talks on Opus thinking little; Opus thinking hard briefs his workers
     	// (the dispatcher); Sonnet guards his open matters; his workers and memory run
     	// on cheaper models. Any of them that fails falls back to Luna on Codex, past
@@ -990,6 +1022,7 @@ let
           + mailGuidance
           + webGuidance
           + xGuidance
+          + secretGuidance
           + sandboxGuidance
           + import ../anytype/guidance.nix
         )
@@ -1144,8 +1177,8 @@ in
     };
     image = lib.mkOption {
       type = lib.types.strMatching "[^@]+@sha256:[0-9a-f]{64}";
-      # house-agents 5a1f860 (linux/amd64, linux/arm64)
-      default = "ghcr.io/kosciak9/house-agents@sha256:2477d9620b180d052b8f8b09675afa9f889a0c2d8e82fe41473537da893dbb30";
+      # house-agents 71a6702 (linux/amd64, linux/arm64)
+      default = "ghcr.io/kosciak9/house-agents@sha256:7e93f1202a2ac4e9b6132f7e0ff3a9c9852ec8bcdc1579c9f49c0f8e2860076f";
       description = "The house-agents image, pinned by digest.";
     };
     gotenbergImage = lib.mkOption {
