@@ -429,14 +429,9 @@ PanelWindow {
                 screenName: root.modelData.name
             }
 
-            Row {
+            ClockWidget {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 13
-
-                DndWidget { visible: root.primary }
-
-                ClockWidget {}
             }
 
             Row {
@@ -447,6 +442,11 @@ PanelWindow {
                 TrayWidget {
                     visible: root.primary
                     panelWindow: root
+                }
+
+                DndWidget {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.primary
                 }
 
                 BatteryWidget {
