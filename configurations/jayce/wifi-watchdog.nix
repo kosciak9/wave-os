@@ -33,6 +33,7 @@ let
           continue
         fi
         failures=$((failures + 1))
+        echo "Gateway $gateway did not answer ARP ($failures/4)"
         if ((failures < 4)); then
           continue
         fi
