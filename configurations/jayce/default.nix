@@ -14,6 +14,7 @@
     ../../modules/monitoring/processes.nix
     ./hardware.nix
     ./user.nix
+    ./wifi-watchdog.nix
   ];
 
   nix = {
