@@ -17,9 +17,9 @@
     use xAI.
   - **Opus 5.5** on Claude Agent, high effort: main sessions and work that needs
     to stay in their context; difficult architecture, high-risk or subtle
-    judgment, frontend visual/design critique, and fallback review when Sol is
+    judgment, frontend visual/design critique, and fallback review when Astra is
     unavailable. Do not use Opus for routine delegation that Morph can do.
-  - **GPT-6.2 Sol** on Codex, high effort: hunting for problems in code review
+  - **GPT-6.3 Astra** on Codex, high effort: hunting for problems in code review
     only, following `sol-loop`. It finds candidates but cannot judge them:
     decide each finding's truth and priority yourself, and ignore its severities
     and verdicts. Codex's low allowance is not for implementation, exploration,
