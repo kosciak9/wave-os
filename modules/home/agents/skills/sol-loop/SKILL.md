@@ -1,7 +1,7 @@
 ---
 name: sol-loop
 description:
-  Review a change in a loop with GPT-6.2 Sol as a bug hunter, judging every
+  Review a change in a loop with GPT-6.3 Astra as a bug hunter, judging every
   finding yourself, bounding rounds and scope. Use when the user says "sol
   loop", as the review step of full-send and full-stop, before filing a PR, or
   after a non-trivial fix - 'sol loop', 'niech Sol to sprawdzi', 'zrób review'.
@@ -63,9 +63,10 @@ change breaks, and note missing or pre-failing checks in the brief.
 
 ## 2. Start the reviewer
 
-Pick the reviewer once, in this order, unless the user named a model:
+Pick the reviewer once, in this order, unless the user named a model; the
+skill's name in 'sol loop' or 'niech Sol to sprawdzi' is not a model choice:
 
-1. GPT-6.2 Sol on high effort, the owner's choice.
+1. GPT-6.3 Astra on high effort, the owner's choice.
 2. Opus 5.5 on high effort.
 
 Take each model's ID from the harness's model list, on the provider the routing
