@@ -3,6 +3,10 @@
 // or it is merged or closed. OpenCode's own PR watches need
 // OpenCode Console, which we don't use.
 //
+// The app shows a session as watching only from the session metadata Console writes
+// ("console.watches"), so every change to a session's watches is mirrored there too: without it
+// a session waiting on CI looks stalled. Without Console nothing else writes that key.
+//
 // GitHub is read with `gh` as the server's user. Watches live in the server's plugin storage, so
 // they survive restarts. opencode runs this plugin once per Location (directory) but storage is
 // shared, so one poller per process serves every Location. The poller runs only while some
@@ -164,6 +168,11 @@ type Poller = {
   timer?: ReturnType<typeof setInterval>
   polling: boolean
   locks?: Map<string, Promise<void>>
+  // Watches stored before their sessions' metadata was mirrored are published on the first poll.
+  published?: boolean
+  // Sessions whose last publish failed; every poll tries them again, since a session whose last
+  // watch is gone would otherwise keep showing as watching.
+  unpublished?: Set<string>
 }
 const poller: Poller = ((globalThis as any)[Symbol.for("wave-os.pr-watch")] ??= { contexts: new Set(), polling: false })
 
@@ -183,18 +192,59 @@ function exclusive(key: string, fn: () => Promise<void>) {
 
 const keyOf = (sessionID: string, url: string) => `watch:${sessionID}:${url}`
 
+// The key and shape of @opencode/schema's ConsoleWatches / ConsoleWatch, which the app reads.
+const WATCHES_KEY = "console.watches"
+const labelOf = (url: string) => url.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)$/, "$1#$2")
+
+// Writes the session's current watches into its metadata, read fresh from storage so that
+// concurrent changes settle on the last state. A failure only costs the indicator.
+function publish(ctx: Ctx, sessionID: string) {
+  const unpublished = (poller.unpublished ??= new Set())
+  return exclusive(`publish:${sessionID}`, async () => {
+    const watches: Watch[] = []
+    let after: string | undefined
+    do {
+      const page = await ctx.storage.scan({ prefix: `watch:${sessionID}:`, after, limit: 100 })
+      watches.push(...page.entries.map((entry) => entry.value as Watch))
+      after = page.next
+    } while (after)
+    const list = watches.map((watch) => ({
+      id: `pr-watch:${watch.url}`,
+      sessionID,
+      label: labelOf(watch.url),
+      url: watch.url,
+      expiresAt: watch.created + MAX_AGE_MS,
+    }))
+    await ctx.session.update({
+      sessionID: sessionID as never,
+      experimental: { metadataPatch: { [WATCHES_KEY]: list.length ? list : null } },
+    })
+    unpublished.delete(sessionID)
+  }).catch((error) => {
+    if (isMissingSession(error)) return unpublished.delete(sessionID)
+    unpublished.add(sessionID)
+    console.error(`pr-watch: publishing watches of ${sessionID}:`, error)
+  })
+}
+
 async function poll(ctx: Ctx) {
   let after: string | undefined
+  const sessions = new Set<string>()
   do {
     const page = await ctx.storage.scan({ prefix: "watch:", after, limit: 100 })
     for (const entry of page.entries) {
       const watch = entry.value as Watch
+      sessions.add(watch.sessionID)
       await pollOne(ctx, entry.key, watch).catch((error) =>
         console.error(`pr-watch: ${watch.url} for ${watch.sessionID}:`, error),
       )
     }
     after = page.next
   } while (after)
+  const unpublished = (poller.unpublished ??= new Set())
+  if (!poller.published) for (const sessionID of sessions) unpublished.add(sessionID)
+  poller.published = true
+  for (const sessionID of [...unpublished]) await publish(ctx, sessionID)
 }
 
 // Only a deleted session ends its watches; any other failure is retried on the next poll.
@@ -239,7 +289,10 @@ async function settle(ctx: Ctx, key: string, watch: Watch, snapshot: Snapshot, r
       delivery: "steer",
     })
   }
-  if (stops) return ctx.storage.remove(key)
+  if (stops) {
+    await ctx.storage.remove(key)
+    return publish(ctx, watch.sessionID)
+  }
   await ctx.storage.set(key, { ...watch, wakes, snapshot } as never)
 }
 
@@ -278,8 +331,10 @@ export default Plugin.define({
           const key = keyOf(context.sessionID, url)
           // Watching again changes nothing: the old snapshot keeps what happened since, and the
           // limits stop a session that re-watches after every wake.
-          if (!(await ctx.storage.get(key)))
+          if (!(await ctx.storage.get(key))) {
             await ctx.storage.set(key, { sessionID: context.sessionID, url, created: Date.now(), wakes: 0, snapshot } as never)
+            await publish(ctx, context.sessionID)
+          }
           return { content: `Watching ${url} (${snapshot.title}): ${summary(snapshot)}.` }
         },
       })
@@ -295,6 +350,7 @@ export default Plugin.define({
             existing = await ctx.storage.get(key)
             await ctx.storage.remove(key)
           })
+          if (existing) await publish(ctx, context.sessionID)
           return { content: existing ? `Stopped watching ${url}.` : `${url} was not watched by this session.` }
         },
       })
