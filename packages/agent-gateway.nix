@@ -31,9 +31,12 @@ let
       jq --null-input --slurpfile gateway "$work/gateway.json" --slurpfile catalog "$work/catalog.json" '
         $catalog[0] as $catalog |
         def name($providers; $id): first($providers[] | $catalog[.].models[$id].name // empty) // $id;
-        {openai: "OpenAI", xai: "xAI", meta: "Meta", anthropic: "Anthropic", google: "Google"} as $owners |
+        {openai: "OpenAI", xai: "xAI", anthropic: "Anthropic", google: "Google"} as $owners |
         # Native OpenCode serves its free models directly, never through this gateway.
+        # Subscription models whose terms tie them to their own client stay out: Claude
+        # comes through Claude Code (claude-agent) and Muse (Meta) only through Muse Code.
         [$gateway[0].data[] | select((.id | type == "string") and .owned_by != "antigravity"
+          and .owned_by != "meta"
           and ((.id | startswith("claude-")) | not) and ((.id | startswith("zen/")) | not))] as $models |
         if ($models | length) == 0 then error("gateway lists no models") else
           {providers: {cliproxy: {models: ($models | map(
@@ -115,7 +118,7 @@ let
       fi
       # The background service reads this when it starts, so newer models
       # appear after the service restarts.
-      models="''${XDG_CACHE_HOME:-$HOME/.cache}/opencode/gateway-models-v2.json"
+      models="''${XDG_CACHE_HOME:-$HOME/.cache}/opencode/gateway-models-v3.json"
       if [[ ! -s "$models" || -n "$(${pkgs.findutils}/bin/find "$models" -mmin +360)" ]]; then
         ${lib.getExe opencodeModels} "$models" ||
           printf 'Could not refresh gateway models for OpenCode.\n' >&2
