@@ -69,6 +69,7 @@ in
       opencode = {
         package = pkgs.opencode-av;
         server.enable = true;
+        stopGate.enable = true;
       };
     };
   };
