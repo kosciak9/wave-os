@@ -67,15 +67,15 @@ Pick the reviewer once, in this order, unless the user named a model; the
 skill's name in 'sol loop' or 'niech Sol to sprawdzi' is not a model choice:
 
 1. GPT-6.3 Astra on high effort, the owner's choice.
-2. Opus 5.5 on high effort.
+2. Opus 5.5 on high effort, unless Opus wrote the change.
+3. Kimi K3.1 Pro on Morph on high effort.
 
 Take each model's ID from the harness's model list, on the provider the routing
 rules name.
 
-Skip the session or delegate that wrote the change, not every fresh session
-using its model. A fresh read-only session is an acceptable fallback; record
-when it uses the author's model. Keep the same reviewer for every round, and
-note it in the ledger.
+Skip the session or delegate that wrote the change, and the model that wrote it:
+a reviewer on the author's model shares its blind spots. Keep the same reviewer
+for every round, and note it in the ledger.
 
 Start the reviewer with `subagent` and the model above (the brief keeps it
 read-only), and end your turn until its result wakes you. Continue later rounds

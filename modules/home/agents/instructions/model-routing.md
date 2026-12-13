@@ -11,14 +11,17 @@
     focused exploration and log triage, and medium effort for substantial
     implementation and technical investigation. Split large tasks into focused
     DeepSeek delegates rather than moving them to a stronger model.
-  - **Kimi K3.1 Pro** on Morph, medium effort: only when the owner asks for it.
+  - **Kimi K3.1 Pro** on Morph, medium effort: only when the owner asks for it,
+    and on high effort as the `sol-loop` reviewer when Astra is unavailable and
+    Opus wrote the change or is unavailable too.
   - **Grok 4.7** on xAI: an alternative to DeepSeek only when xAI's rarely
     available credits are already usable. Do not probe, wait or retry just to
     use xAI.
   - **Opus 5.5** on Claude Agent, high effort: main sessions and work that needs
     to stay in their context; difficult architecture, high-risk or subtle
     judgment, frontend visual/design critique, and fallback review when Astra is
-    unavailable. Do not use Opus for routine delegation that Morph can do.
+    unavailable, of changes Opus did not write. Do not use Opus for routine
+    delegation that Morph can do.
   - **GPT-6.3 Astra** on Codex, high effort: hunting for problems in code review
     only, following `sol-loop`. It finds candidates but cannot judge them:
     decide each finding's truth and priority yourself, and ignore its severities
