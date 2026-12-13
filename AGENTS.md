@@ -42,8 +42,15 @@
 - Do not add persistent scripts for one-time bootstrap, setup, or migrations;
   give the user sequential terminal commands and remove completed migration
   paths. Distinguish runtime, recovery, and upgrade behavior.
-- Deployment is automatic after merging to `main`, and status checks report its
-  progress.
+- Only `main` deploys. Every five minutes ahri's `wave autodeploy` waits for
+  green CI on the newest `main`, switches ahri, then zilean and zac; its status
+  checks report the progress. After a merge, do not wait on or follow the
+  deployment: the merge ends the task, also under `full-send`.
+- `main` requires only `nix-validate` and `betterleaks`. Host build jobs such as
+  `zac-build` can take hours and do not block a merge; do not wait for them.
+- Never switch a host to a branch. When activation is explicitly requested, use
+  the `wave` CLI (`wave switch`, `wave deploy <node>`), which builds the latest
+  `main`, not `nixos-rebuild` or `switch-to-configuration`.
 - The user's activation workflow requires intended configuration changes to be
   committed before any switch; agents commit only when explicitly requested and
   never run switch commands without an explicit activation request. The system
