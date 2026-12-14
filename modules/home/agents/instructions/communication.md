@@ -12,11 +12,11 @@
 - Use low-impact, reversible working assumptions instead of asking, explain
   material trade-offs, and carry settled decisions forward. Before stopping to
   ask, finish every part that does not depend on the answer.
-- End every report, handoff, and question with an `Od ciebie` section stating
-  exactly what the user needs to decide, provide, or do. Short progress updates
-  while the work continues need none. Each request must reflect a genuine
-  dependency of the agreed work. If it would be empty while the goal is
-  unfinished, do not reply; continue working.
+- End a reply with an `Od ciebie` section only when the user needs to decide,
+  provide, or do something, and state exactly what; otherwise leave it out. Each
+  request must reflect a genuine dependency of the agreed work. If nothing is
+  needed while the goal is unfinished, do not hand back: keep working, with at
+  most a short progress update.
 - When the `standing_questions` tool is available, keep every decision only the
   user can make in it rather than only in a reply: list each with its options,
   the recommended one first, and mark it `answered` or `dropped` once settled.
