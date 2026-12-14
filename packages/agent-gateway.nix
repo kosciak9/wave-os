@@ -43,14 +43,8 @@ let
         if ($models | length) == 0 then error("gateway lists no models") else
           {providers: {cliproxy: {models: ($models | map(
             (.id | split("/")) as $parts |
-            {key: .id, value: ({capabilities: {tools: true}} + (
-              if $parts[0] == "morph" and ($parts | length) == 2 then
-                # models.dev lists Morph models but not the abliterated variant.
-                ($parts[1] | rtrimstr("-abliterated")) as $base |
-                {name: "[Morph] \(name(["morph"]; "morph-\($base)"))\(if $base == $parts[1] then "" else " Abliterated" end)"}
-              else
-                {name: "[\($owners[.owned_by] // .owned_by // "Gateway")] \(name(["openai", "opencode"]; .id))"}
-              end) + (
+            {key: .id, value: ({capabilities: {tools: true}}
+              + {name: "[\($owners[.owned_by] // .owned_by // "Gateway")] \(name(["openai", "opencode"]; .id))"} + (
               # OpenAI subscription models keep the provider default package.
               if .owned_by == "openai" and ($parts | length) == 1 then {}
               else {package: "@opencode/ai/providers/openai-compatible/responses"} end))}

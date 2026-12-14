@@ -21,7 +21,8 @@ import { Plugin } from "@opencode/plugin"
 
 // The judge must be cheap: it runs after every finished turn, and an expensive one would cost more than the
 // owner's extra message. Variants are part of a Model.Ref on this rev, so the judge runs at medium effort.
-const DEFAULT_MODEL = { providerID: "cliproxy", id: "morph/dsv41flash", variant: "medium" } as const
+// Not Muse: its plugin rejects a call without tools ("unknown tool `mcp__opencode__*`").
+const DEFAULT_MODEL = { providerID: "claude-agent", id: "haiku", variant: "medium" } as const
 // Two pushes per owner message finish leftover work; a third would be a judge arguing with itself.
 const DEFAULT_MAX_PUSHES = 2
 // Only the end of a long conversation is worth judging, and a judge that reads a megabyte stops being cheap.
