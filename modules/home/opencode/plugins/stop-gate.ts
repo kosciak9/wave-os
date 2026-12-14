@@ -123,17 +123,24 @@ type MemoryPushes = Pushes & { readonly dryRun: boolean }
 
 // The plugin is set up once per Location, so the locks, the execution counters and the in-memory push counts
 // live on globalThis like pr-watch's poller. The counter is what tells a finished execution from a newer one
-// that replaced it; the memory count covers a push whose storage write failed.
+// that replaced it; the memory count covers a push whose storage write failed. Every Location registers its
+// ctx with the listener that starts its event stream: opencode's instances all see the same process-wide
+// events, so one of them listens and judges each turn once, and the next one takes over when it unloads.
 type Gate = {
   readonly locks: Map<string, Promise<void>>
   readonly executions: Map<string, number>
   readonly pushes: Map<string, MemoryPushes>
+  contexts: Map<Ctx, () => void>
+  leader?: Ctx
 }
 const gate: Gate = ((globalThis as any)[Symbol.for("wave-os.stop-gate")] ??= {
   locks: new Map(),
   executions: new Map(),
   pushes: new Map(),
+  contexts: new Map(),
 })
+// A gate built by an earlier plugin build in this process predates the listener registry.
+if (gate.contexts === undefined) gate.contexts = new Map()
 
 // Runs fn after every earlier fn for the same session, so two completions cannot judge and push at once.
 function exclusive(key: string, fn: () => Promise<void>) {
@@ -699,75 +706,108 @@ export default Plugin.define({
       })
     }
 
-    void (async () => {
-      while (!signal.aborted) {
-        try {
-          for await (const event of ctx.event.subscribe({
-            types: [
-              "session.deleted",
-              "session.execution.started",
-              "session.execution.interrupted",
-              "session.execution.succeeded",
-            ],
-            signal,
-          })) {
-            // A deleted session is never judged again, so its counters would only grow for the server's lifetime.
-            if (event.type === "session.deleted") {
-              const sessionID = event.data.sessionID
-              gate.executions.delete(sessionID)
-              gate.pushes.delete(memoryKey(sessionID, true))
-              gate.pushes.delete(memoryKey(sessionID, false))
-              continue
+    // The plugin runs once per Location and every instance gets the same process-wide events, so a listener
+    // per instance would judge each turn once per Location. Only the leader subscribes here; the rest wait
+    // registered in `gate.contexts` for their turn.
+    const listen = () => {
+      void (async () => {
+        while (!signal.aborted) {
+          try {
+            for await (const event of ctx.event.subscribe({
+              types: [
+                "session.deleted",
+                "session.execution.started",
+                "session.execution.interrupted",
+                "session.execution.succeeded",
+              ],
+              signal,
+            })) {
+              // A deleted session is never judged again, so its counters would only grow for the server's lifetime.
+              if (event.type === "session.deleted") {
+                const sessionID = event.data.sessionID
+                gate.executions.delete(sessionID)
+                gate.pushes.delete(memoryKey(sessionID, true))
+                gate.pushes.delete(memoryKey(sessionID, false))
+                continue
+              }
+              // Every execution bumps the counter of its session; a completion keeps the value it saw at its end.
+              if (event.type === "session.execution.started") {
+                gate.executions.set(event.data.sessionID, (gate.executions.get(event.data.sessionID) ?? 0) + 1)
+                continue
+              }
+              // An interrupt is newer activity too: the owner stopped the agent, so a judge still running for
+              // an earlier turn must not send it back.
+              if (event.type === "session.execution.interrupted") {
+                gate.executions.set(event.data.sessionID, (gate.executions.get(event.data.sessionID) ?? 0) + 1)
+                continue
+              }
+              if (event.type !== "session.execution.succeeded") continue
+              // A session whose start happened before this plugin loaded has no counter yet. Seeding it here is
+              // what lets the drop below invalidate its review too.
+              if (!gate.executions.has(event.data.sessionID)) gate.executions.set(event.data.sessionID, 0)
+              // Read here, before any await, so a start that lands while the judge runs is seen as newer.
+              const execution = gate.executions.get(event.data.sessionID) ?? 0
+              // Not awaited: a slow judge would otherwise hold the shared event stream for every other session.
+              // `exclusive` still keeps two completions of the same session in order.
+              void review(event.data.sessionID, execution).catch((error) => {
+                log(`${event.data.sessionID} review failed: ${brief(errorText(error))}`)
+              })
             }
-            // Every execution bumps the counter of its session; a completion keeps the value it saw at its end.
-            if (event.type === "session.execution.started") {
-              gate.executions.set(event.data.sessionID, (gate.executions.get(event.data.sessionID) ?? 0) + 1)
-              continue
-            }
-            // An interrupt is newer activity too: the owner stopped the agent, so a judge still running for
-            // an earlier turn must not send it back.
-            if (event.type === "session.execution.interrupted") {
-              gate.executions.set(event.data.sessionID, (gate.executions.get(event.data.sessionID) ?? 0) + 1)
-              continue
-            }
-            if (event.type !== "session.execution.succeeded") continue
-            // A session whose start happened before this plugin loaded has no counter yet. Seeding it here is
-            // what lets the drop below invalidate its review too.
-            if (!gate.executions.has(event.data.sessionID)) gate.executions.set(event.data.sessionID, 0)
-            // Read here, before any await, so a start that lands while the judge runs is seen as newer.
-            const execution = gate.executions.get(event.data.sessionID) ?? 0
-            // Not awaited: a slow judge would otherwise hold the shared event stream for every other session.
-            // `exclusive` still keeps two completions of the same session in order.
-            void review(event.data.sessionID, execution).catch((error) => {
-              log(`${event.data.sessionID} review failed: ${brief(errorText(error))}`)
-            })
+            if (signal.aborted) return
+            log("event subscription ended; retrying")
+          } catch (error) {
+            if (signal.aborted) return
+            log(`event subscription ended; retrying: ${brief(errorText(error))}`)
           }
-          if (signal.aborted) return
-          log("event subscription ended; retrying")
-        } catch (error) {
-          if (signal.aborted) return
-          log(`event subscription ended; retrying: ${brief(errorText(error))}`)
-        }
-        // A drop may have swallowed starts and interrupts: every review still running for a tracked session
-        // must treat itself as stale rather than push on a subscription's gap.
-        for (const sessionID of [...gate.executions.keys()]) {
-          gate.executions.set(sessionID, (gate.executions.get(sessionID) ?? 0) + 1)
-        }
-        // A stream that ends without an error must not spin either, and an abort ends the wait.
-        await new Promise<void>((resolve) => {
-          const done = () => {
-            clearTimeout(timer)
-            signal.removeEventListener("abort", done)
-            resolve()
+          // A drop may have swallowed starts and interrupts: every review still running for a tracked session
+          // must treat itself as stale rather than push on a subscription's gap.
+          for (const sessionID of [...gate.executions.keys()]) {
+            gate.executions.set(sessionID, (gate.executions.get(sessionID) ?? 0) + 1)
           }
-          const timer = setTimeout(done, RESUBSCRIBE_DELAY_MS)
-          signal.addEventListener("abort", done, { once: true })
-          if (signal.aborted) done()
-        })
-      }
-    })()
+          // A stream that ends without an error must not spin either, and an abort ends the wait.
+          await new Promise<void>((resolve) => {
+            const done = () => {
+              clearTimeout(timer)
+              signal.removeEventListener("abort", done)
+              resolve()
+            }
+            const timer = setTimeout(done, RESUBSCRIBE_DELAY_MS)
+            signal.addEventListener("abort", done, { once: true })
+            if (signal.aborted) done()
+          })
+        }
+      })()
+    }
+
+    gate.contexts.set(ctx, listen)
+    // The first Location set up in this process listens; the rest only register until it unloads. A leader
+    // left by an earlier plugin build is not in the registry, so this Location takes over instead.
+    if (gate.leader === undefined || !gate.contexts.has(gate.leader)) {
+      gate.leader = ctx
+      listen()
+    }
 
     return async () => {
+      gate.contexts.delete(ctx)
+      if (gate.leader !== ctx) {
+        controller.abort()
+        return
+      }
+      gate.leader = undefined
+      // This Location's stream saw starts and interrupts that no other listener replays, so a review still
+      // running for a tracked session must treat itself as stale, exactly as after a subscription drop.
+      for (const sessionID of [...gate.executions.keys()]) {
+        gate.executions.set(sessionID, (gate.executions.get(sessionID) ?? 0) + 1)
+      }
+      // A non-leader holds no subscription: start the next Location's listener now, with its own signal, and
+      // only then stop this one, so a turn that ends during the handover still has a listener. Both run in this
+      // synchronous step, so no event reaches the two of them.
+      const next = gate.contexts.entries().next().value
+      if (next !== undefined) {
+        const [nextCtx, start] = next
+        gate.leader = nextCtx
+        start()
+      }
       controller.abort()
     }
   },
