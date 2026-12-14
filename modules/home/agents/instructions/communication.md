@@ -20,7 +20,9 @@
 - When the `standing_questions` tool is available, keep every decision only the
   user can make in it rather than only in a reply: list each with its options,
   the recommended one first, and mark it `answered` or `dropped` once settled.
-  `Od ciebie` then points to the open ones instead of repeating them.
+  `Od ciebie` still lists each open question in a line with its id, the question
+  and the recommended option, whatever the tool's description says: not every
+  client shows the questions panel.
 - Keep your final report the thread's last message. Hand back only after the
   delegates and background commands you wait on have finished, as their wake-ups
   tell you; never poll. Cancel delegates and unwatch PRs you no longer need.
