@@ -33,8 +33,37 @@ let
   cfg = config.programs.agents.opencode;
   # The binary behind opencode's claude-agent provider; it reads no Claude Code settings or hooks.
   claude = gateway { } pkgs.claude-code "claude";
-  # The launcher sets OPENCODE_CLAUDE_PATH, so a server a CLI starts finds claude too.
-  opencode = gateway { claudePath = lib.getExe claude; } cfg.package "opencode";
+  # Muse Code, Meta's `muse`, pinned to the x86_64 Linux build and checksum the muse-stable channel
+  # (https://api.meta.ai/muse-code/channels/muse-stable) names; the Muse plugin must be a release
+  # its README pairs with this version ("tested pair": plugin 1.2.0 with Muse Code 1.4.28).
+  muse = pkgs.fetchurl {
+    name = "muse";
+    url = "https://lookaside.facebook.com/lookaside/muse/download/?channel=muse&version=1.4.28-R10562.1&file=muse-x86-linux";
+    hash = "sha256-6mlghc+Y+chC02PVi3Xvnb02KiCs7PLaxDMPHcEkrM8=";
+    executable = true;
+  };
+  musePlugin = "@jonathand34/opencode-plugin-muse@1.2.0";
+  # The muse the Muse plugin starts (MUSE_BIN): every model request goes to CLIProxy with the
+  # gateway key the launcher exports, so muse uses the Meta login there and needs no
+  # `muse login`. The plugin hands muse a private settings.json (XDG_CONFIG_HOME); Muse sends its
+  # bearer only to a base_url pinned in settings, not to one given with -c or --base-url.
+  museCliproxy = pkgs.writeShellScript "muse-cliproxy" ''
+    set -eu
+    umask 077
+    dir="''${XDG_CONFIG_HOME:-$HOME/.config}/muse"
+    mkdir -p "$dir"
+    [ -s "$dir/settings.json" ] || printf '{"schema_version":1}\n' > "$dir/settings.json"
+    ${lib.getExe pkgs.jq} --arg url "$CLIPROXYAPI_BASE_URL/v1" \
+      '.endpoint_transport = {base_url: $url, auth: "bearer"} | .contributor_mode_enabled = false' \
+      "$dir/settings.json" > "$dir/settings.json.new"
+    mv -f "$dir/settings.json.new" "$dir/settings.json"
+    META_API_KEY="$CLIPROXYAPI_API_KEY" exec ${muse} "$@"
+  '';
+  # The launcher sets OPENCODE_CLAUDE_PATH and MUSE_BIN, so a server a CLI starts finds both.
+  opencode = gateway {
+    claudePath = lib.getExe claude;
+    musePath = museCliproxy;
+  } cfg.package "opencode";
   cliConfig = lib.importJSON ./config/cli.json;
   mcpServers =
     lib.mapAttrs (_: command: {
@@ -98,6 +127,9 @@ in
       "opencode/opencode.json" = {
         text = builtins.toJSON {
           inherit providers;
+          # Muse models (muse/) through Muse Code, the way Claude comes through Claude Code: opencode
+          # runs the tools. opencode installs the pinned package from npm when it starts.
+          plugins = [ { package = musePlugin; } ];
           mcp.servers = mcpServers;
           # The server browser opens this machine's own addresses only under these names: previews
           # served through `wave dashboard` resolve here. opencode reads each experimental key from the

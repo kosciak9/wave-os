@@ -6,6 +6,8 @@
   mcpApiKeyFile,
   # The claude binary for opencode's claude-agent provider; only the opencode launcher sets it.
   claudePath ? null,
+  # The muse binary (a wrapper) for the Muse plugin's provider; only the opencode launcher sets it.
+  musePath ? null,
 }:
 package: client:
 let
@@ -52,7 +54,14 @@ let
               # OpenAI subscription models keep the provider default package.
               if .owned_by == "openai" and ($parts | length) == 1 then {}
               else {package: "@opencode/ai/providers/openai-compatible/responses"} end))}
-          ) | from_entries)}}}
+          ) | from_entries)},
+          # The plugin lists every model CLIProxy serves Muse Code: -contributor variants let Meta
+          # train on the sessions, and the model picker offers only the newest model of a family,
+          # so each line (muse-spark, muse-wonder, muse-wonder-full, muse-ember) gets its own.
+          muse: {models: ([$gateway[0].data[].id | strings] | map({key: ., value: (
+            if test("^muse-") and (test("-contributor$") | not)
+            then {family: (capture("^(?<line>muse-[a-z-]+?)-[0-9]").line // .)}
+            else {disabled: true} end)}) | from_entries)}}}
         end
       ' > "$work/models.json"
       mkdir -p "$(dirname "$target")"
@@ -100,6 +109,11 @@ let
     ${lib.optionalString (client == "opencode" && claudePath != null) ''
       export OPENCODE_CLAUDE_PATH=${lib.escapeShellArg claudePath}
     ''}
+    ${lib.optionalString (client == "opencode" && musePath != null) ''
+      # The Muse plugin starts this muse, with Contributor mode off so Meta does not train on
+      # the sessions.
+      export MUSE_BIN=${lib.escapeShellArg musePath} MUSE_CONTRIBUTOR_MODE=0
+    ''}
     ${lib.optionalString (client == "opencode") ''
       # Inline config is loaded after project config. Keep repo MCP entries for
       # other developers; this owner's remote servers use the gw- prefix.
@@ -118,7 +132,7 @@ let
       fi
       # The background service reads this when it starts, so newer models
       # appear after the service restarts.
-      models="''${XDG_CACHE_HOME:-$HOME/.cache}/opencode/gateway-models-v3.json"
+      models="''${XDG_CACHE_HOME:-$HOME/.cache}/opencode/gateway-models-v4.json"
       if [[ ! -s "$models" || -n "$(${pkgs.findutils}/bin/find "$models" -mmin +360)" ]]; then
         ${lib.getExe opencodeModels} "$models" ||
           printf 'Could not refresh gateway models for OpenCode.\n' >&2
