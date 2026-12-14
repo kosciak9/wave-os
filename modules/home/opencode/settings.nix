@@ -98,8 +98,8 @@ in
       };
       description = "Provider and per-model defaults; explicit session variants override these settings.";
     };
-    # Needs the fork's plugin API (experimental.generate.text, session.synthetic) and the cliproxy
-    # provider the judge runs on, so hosts opt in.
+    # Needs the fork's plugin API (experimental.generate.text, session.synthetic) and the
+    # claude-agent provider the judge runs on, so hosts opt in.
     stopGate.enable = lib.mkEnableOption "the stop-gate plugin, which judges every finished turn of a thread and logs whether the agent stopped too early; it only observes unless its dryRun option is turned off";
   };
 

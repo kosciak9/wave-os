@@ -49,13 +49,14 @@ That isolation is the point: the reader gets the prompt below, the output and
 what the real reader would have, and nothing from this session - not the
 conversation, your plan or your reasoning.
 
-1. Start the reader on `cliproxy/morph/dsv41flash`:
+1. Start the reader:
    - Self-contained text (a brief, report, question): one `llm()` call (no
-     tools, no history) inside `execute`. For a commit message or PR text, put
-     the diff in the output block next to the text.
-   - Code, comments, docs: a `subagent` on `cliproxy/morph/dsv41flash#low` in
-     the checkout, given only the paths to read, not the diff: the diff shows
-     what was removed, which the future reader will not see.
+     tools, no history) on Haiku through Claude Agent inside `execute`. For a
+     commit message or PR text, put the diff in the output block next to the
+     text.
+   - Code, comments, docs: a `subagent` on Muse Ember on low effort in the
+     checkout, given only the paths to read, not the diff: the diff shows what
+     was removed, which the future reader will not see.
 2. Send it this prompt, filling only the two slots:
 
    ```text
