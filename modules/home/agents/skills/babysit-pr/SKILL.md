@@ -21,9 +21,11 @@ watch and end your turn; do not poll what it reports.
 
 - **OpenCode** (wave-os hosts and AV coordinators): `tools.pr_watch({ url })` in
   `execute`. It wakes the session when a check fails, all checks finish, someone
-  else comments or reviews, the branch conflicts, or the PR is merged or closed.
-  Comments from your own account do not wake it. `tools.pr_unwatch({ url })`
-  stops it; merging or closing ends it on its own.
+  else comments or reviews, the branch conflicts, falls behind its base, becomes
+  blocked or mergeable, the PR leaves a merge queue without merging, or it is
+  merged or closed. Every wake ends with whether the PR can merge now. Comments
+  from your own account do not wake it. `tools.pr_unwatch({ url })` stops it;
+  merging or closing ends it on its own.
 - **Without `pr_watch`**: do the work that is already visible, then hand back
   with the current state and what you are waiting for. Do not run a loop that
   burns the forge's rate limit.
@@ -68,6 +70,11 @@ code.
   branch, a stale PR blocks the merge even when CI is green on the old base.
 - Rebase onto the current default branch, resolve conflicts according to the
   PR's intent, push with `--force-with-lease`, and wait for green again.
+- With a merge queue, merging adds the PR to the queue, which runs the checks
+  again on the PR combined with the base. A PR that leaves the queue without
+  merging needs you: after failed checks, read the queue's failed run, fix the
+  cause, and add the PR to the queue again; when someone removed it on purpose,
+  do not add it back without asking. Keep watching until it merges.
 - If base commits that landed after the last green run touch this PR's files,
   recheck the behavior, not just the conflict markers.
 - If another PR makes this one obsolete, stop and report it. Do not close the PR
