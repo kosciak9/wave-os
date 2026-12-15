@@ -444,13 +444,14 @@ pub fn run() -> Result<i32> {
         }
 
         let connected = watch.connected().unwrap_or(false);
+        // An attempt starts only from a powered adapter with none in flight;
+        // until then a due attempt waits for the event that changes that
+        // rather than counting as a deadline.
+        let can_connect = !connected && !connecting && adapter.powered().unwrap_or(false);
         if connected {
             retry_delay = FIRST_RETRY;
             connect_due = None;
-        } else if !connecting
-            && adapter.powered().unwrap_or(false)
-            && connect_due.is_some_and(|due| now >= due)
-        {
+        } else if can_connect && connect_due.is_some_and(|due| now >= due) {
             connecting = true;
             connect_due = None;
             let bus = bus.clone();
@@ -465,10 +466,13 @@ pub fn run() -> Result<i32> {
             });
         }
 
-        let due = [connect_due, (place.is_some()).then_some(weather_due)]
-            .into_iter()
-            .flatten()
-            .min();
+        let due = [
+            connect_due.filter(|_| can_connect),
+            (place.is_some()).then_some(weather_due),
+        ]
+        .into_iter()
+        .flatten()
+        .min();
         let wait = due.map_or(IDLE_WAIT, |due| {
             due.saturating_duration_since(Instant::now())
         });
