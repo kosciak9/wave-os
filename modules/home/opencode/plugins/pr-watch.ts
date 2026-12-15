@@ -1,6 +1,7 @@
 // Watches GitHub pull requests for opencode sessions and wakes a session when its PR needs
 // attention: checks finish or fail, someone reviews or comments, the PR conflicts with its base,
-// or it is merged or closed. OpenCode's own PR watches need
+// falls behind it, becomes blocked or mergeable, leaves a merge queue without merging, or is
+// merged or closed. Every wake ends with whether the PR can merge now. OpenCode's own PR watches need
 // OpenCode Console, which we don't use.
 //
 // The app shows a session as watching only from the session metadata Console writes
@@ -40,6 +41,12 @@ type Snapshot = {
   checks: Check[]
   reviews: string[]
   comments: string[]
+  // GitHub's mergeStateStatus (CLEAN, BEHIND, BLOCKED, ...), the merge queue, and auto-merge.
+  // Absent in watches stored before they were tracked, until their next poll.
+  mergeState?: string
+  mergeQueue?: boolean
+  queued?: boolean
+  autoMerge?: boolean
 }
 type Watch = { sessionID: string; url: string; created: number; wakes: number; snapshot: Snapshot }
 
@@ -47,6 +54,8 @@ type Raw = {
   title: string
   state: string
   mergeable: string
+  mergeStateStatus: string
+  autoMergeRequest: unknown
   headRefOid: string
   statusCheckRollup: Array<{
     __typename: string
@@ -87,12 +96,29 @@ const self = () =>
     },
   ))
 
-async function read(url: string, before?: Snapshot): Promise<{ snapshot: Snapshot; raw: Raw }> {
-  const fields = "title,state,mergeable,headRefOid,statusCheckRollup,reviews,comments"
-  const { stdout } = await run("gh", ["pr", "view", url, "--json", fields], {
-    maxBuffer: 32 * 1024 * 1024,
-    timeout: GH_TIMEOUT_MS,
-  })
+// `gh pr view` does not show the merge queue, so it is read over GraphQL.
+type Queue = { enabled: boolean; queued: boolean; lastRemoval?: string }
+const QUEUE_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+    isMergeQueueEnabled isInMergeQueue
+    timelineItems(last: 1, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT]) { nodes { ... on RemovedFromMergeQueueEvent { reason } } }
+  } }
+}`
+
+async function readQueue(url: string): Promise<Queue> {
+  const [, owner, name, number] = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)$/.exec(url) ?? []
+  const args = ["api", "graphql", "-f", `query=${QUEUE_QUERY}`, "-F", `owner=${owner}`, "-F", `name=${name}`, "-F", `number=${number}`]
+  const { stdout } = await run("gh", args, { timeout: GH_TIMEOUT_MS })
+  const pr = JSON.parse(stdout).data.repository.pullRequest
+  return { enabled: pr.isMergeQueueEnabled, queued: pr.isInMergeQueue, lastRemoval: pr.timelineItems.nodes[0]?.reason }
+}
+
+async function read(url: string, before?: Snapshot): Promise<{ snapshot: Snapshot; raw: Raw; queue: Queue }> {
+  const fields = "title,state,mergeable,mergeStateStatus,autoMergeRequest,headRefOid,statusCheckRollup,reviews,comments"
+  const [{ stdout }, queue] = await Promise.all([
+    run("gh", ["pr", "view", url, "--json", fields], { maxBuffer: 32 * 1024 * 1024, timeout: GH_TIMEOUT_MS }),
+    readQueue(url),
+  ])
   const raw = JSON.parse(stdout) as Raw
   const me = await self()
   // Your own reviews and comments are usually the agent's, posted with your account; they don't wake.
@@ -100,6 +126,7 @@ async function read(url: string, before?: Snapshot): Promise<{ snapshot: Snapsho
     items.filter((item) => item.author?.login !== me)
   return {
     raw,
+    queue,
     snapshot: {
       title: raw.title,
       state: raw.state,
@@ -109,8 +136,35 @@ async function read(url: string, before?: Snapshot): Promise<{ snapshot: Snapsho
       checks: raw.statusCheckRollup.map(checkOf),
       reviews: others(raw.reviews).map((review) => review.id),
       comments: others(raw.comments).map((comment) => comment.id),
+      // UNKNOWN keeps the last known state, so a recomputation after a base move is not a change.
+      mergeState: raw.mergeStateStatus === "UNKNOWN" ? (before?.mergeState ?? "UNKNOWN") : raw.mergeStateStatus,
+      mergeQueue: queue.enabled,
+      queued: queue.queued,
+      autoMerge: raw.autoMergeRequest !== null,
     },
   }
+}
+
+const pending = (snapshot: Snapshot) => snapshot.checks.some((check) => check.state === "pending")
+// States in which GitHub lets the PR merge; UNSTABLE means only checks that are not required fail.
+const READY = new Set(["CLEAN", "HAS_HOOKS", "UNSTABLE"])
+
+// Whether the PR can merge now and what moves it on, so a wake needs no second look at GitHub to
+// know the next step.
+function mergeStatus(snapshot: Snapshot): string {
+  if (snapshot.queued) return "in the merge queue; it merges or leaves the queue on its own, and either wakes you"
+  if (snapshot.conflicting || snapshot.mergeState === "DIRTY") return "no, it conflicts with its base: rebase and resolve"
+  if (snapshot.mergeState === "BEHIND") return "no, it is behind its base: rebase onto it, push, and wait for the checks"
+  if (snapshot.mergeState === "DRAFT") return "no, it is a draft"
+  if (snapshot.mergeState === "BLOCKED")
+    return pending(snapshot)
+      ? "not yet, checks are still running"
+      : "no, a merge requirement is not met (a required check, review or conversation): check the PR"
+  if (snapshot.mergeState && READY.has(snapshot.mergeState)) {
+    if (snapshot.autoMerge) return "yes; auto-merge is on, so GitHub merges it or adds it to the merge queue"
+    return snapshot.mergeQueue ? "yes, through the merge queue: `gh pr merge` adds it" : "yes"
+  }
+  return "GitHub has not worked it out yet"
 }
 
 function summary(snapshot: Snapshot) {
@@ -119,15 +173,21 @@ function summary(snapshot: Snapshot) {
   return [
     `${snapshot.state}${snapshot.conflicting ? ", conflicts with its base" : ""}`,
     `checks: ${count("passed")} passed, ${count("pending")} pending, ${count("failed")} failed${failed.length ? ` (${failed.join(", ")})` : ""}`,
+    ...(snapshot.state === "OPEN" ? [`merge: ${mergeStatus(snapshot)}`] : []),
   ].join("; ")
 }
 
 // What changed since the last poll that the session should act on.
-function changes(before: Snapshot, now: Snapshot, raw: Raw): string[] {
+function changes(before: Snapshot, now: Snapshot, raw: Raw, queue: Queue): string[] {
   const lines: string[] = []
   if (now.state !== before.state) lines.push(`The PR is now ${now.state}.`)
   if (now.conflicting && !before.conflicting) lines.push("The PR now conflicts with its base branch.")
-  const pending = (snapshot: Snapshot) => snapshot.checks.some((check) => check.state === "pending")
+  // Leaving the queue changes neither the PR's state nor its own checks: the queue's checks ran on
+  // a merge-group commit. Without this line nothing would wake the session.
+  if (now.state === "OPEN" && before.queued && !now.queued)
+    lines.push(
+      `The PR left the merge queue without merging${queue.lastRemoval ? ` (${queue.lastRemoval.toLowerCase().replace(/_/g, " ")})` : ""}; nothing merges it now. Unless someone removed it on purpose, fix the cause and add it to the queue again.`,
+    )
   const failedBefore = new Set(
     before.head === now.head ? before.checks.filter((check) => check.state === "failed").map((check) => check.name) : [],
   )
@@ -135,7 +195,16 @@ function changes(before: Snapshot, now: Snapshot, raw: Raw): string[] {
   if (newlyFailed.length) lines.push(`Failed checks: ${newlyFailed.map((check) => check.name).join(", ")}.`)
   // Checks can appear and finish between two polls, so a first set that is already done counts too.
   if (now.checks.length && !pending(now) && (pending(before) || before.head !== now.head || !before.checks.length))
-    lines.push(`All checks finished: ${summary(now)}.`)
+    lines.push("All checks finished.")
+  // Transitions only: a watch stored before merge states were tracked starts with none.
+  if (now.state === "OPEN" && !now.queued && before.mergeState !== undefined && now.mergeState !== before.mergeState) {
+    if (now.mergeState === "BEHIND") lines.push("The branch is now behind its base, which must be up to date to merge.")
+    // BLOCKED also means checks still running, or not yet listed, after a push; that is not news.
+    else if (now.mergeState === "BLOCKED" && !pending(now) && now.head === before.head)
+      lines.push("Merging is now blocked: a merge requirement (a required check, review or conversation) is not met.")
+    else if (now.mergeState && READY.has(now.mergeState) && !READY.has(before.mergeState) && !now.autoMerge)
+      lines.push("The PR can merge now.")
+  }
   const seenReviews = new Set(before.reviews)
   for (const review of raw.reviews.filter((item) => now.reviews.includes(item.id) && !seenReviews.has(item.id)))
     // A reply in a review thread arrives as a review of its own with an empty body.
@@ -260,16 +329,16 @@ async function pollOne(ctx: Ctx, key: string, watch: Watch) {
     },
   )
   if (gone) return ctx.storage.remove(key)
-  const { snapshot, raw } = await read(watch.url, watch.snapshot)
+  const { snapshot, raw, queue } = await read(watch.url, watch.snapshot)
   await exclusive(key, async () => {
     // pr_unwatch may have run while this poll waited on gh.
     if (!(await ctx.storage.get(key))) return
-    await settle(ctx, key, watch, snapshot, raw)
+    await settle(ctx, key, watch, snapshot, raw, queue)
   })
 }
 
-async function settle(ctx: Ctx, key: string, watch: Watch, snapshot: Snapshot, raw: Raw) {
-  const lines = changes(watch.snapshot, snapshot, raw)
+async function settle(ctx: Ctx, key: string, watch: Watch, snapshot: Snapshot, raw: Raw, queue: Queue) {
+  const lines = changes(watch.snapshot, snapshot, raw, queue)
   const closed = snapshot.state !== "OPEN"
   const expired = Date.now() - watch.created > MAX_AGE_MS
   const wakes = watch.wakes + (lines.length ? 1 : 0)
@@ -283,7 +352,12 @@ async function settle(ctx: Ctx, key: string, watch: Watch, snapshot: Snapshot, r
     ]
     await ctx.session.synthetic({
       sessionID: watch.sessionID as never,
-      text: [`Update on watched PR ${watch.url} (${snapshot.title}):`, ...lines.map((line) => `- ${line}`), ...notes].join("\n"),
+      text: [
+        `Update on watched PR ${watch.url} (${snapshot.title}):`,
+        ...lines.map((line) => `- ${line}`),
+        ...(closed ? [] : [`- Now: ${summary(snapshot)}.`]),
+        ...notes,
+      ].join("\n"),
       description: `PR update: ${lines[0] ?? "watch expired"}`,
       metadata: { source: "pr-watch", url: watch.url },
       delivery: "steer",
@@ -322,7 +396,7 @@ export default Plugin.define({
         name: "pr_watch",
         options: { codemode: { pinned: true } },
         description:
-          "Watch a GitHub pull request for this session. The session is woken with an update when its checks finish or fail, someone else reviews or comments, it starts to conflict with its base, or it is merged or closed. Use it instead of sleeping or polling while you wait on CI or review; end your turn after calling it. Your own account's comments don't wake. The watch stops when the PR closes, after 20 wakes or after a week.",
+          "Watch a GitHub pull request for this session. The session is woken with an update when its checks finish or fail, someone else reviews or comments, it starts to conflict with its base, falls behind it, becomes blocked or mergeable, leaves a merge queue without merging, or is merged or closed; each update ends with whether the PR can merge now and the next step. Use it instead of sleeping or polling while you wait on CI or review; end your turn after calling it. Your own account's comments don't wake. The watch stops when the PR closes, after 20 wakes or after a week.",
         input: Schema.Struct({ url: Url }),
         execute: async ({ url }, context) => {
           if (!isPullURL(url)) throw new Error(`Not a pull request URL: ${url}`)
