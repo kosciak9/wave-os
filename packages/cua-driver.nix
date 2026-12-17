@@ -9,6 +9,7 @@
   gcc-unwrapped,
   glib,
   libx11,
+  libxtst,
   libxi,
   libxkbcommon,
   gtk3,
@@ -17,11 +18,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "cua-driver";
-  version = "0.73.1";
+  version = "0.76.7";
 
   src = fetchurl {
     url = "https://github.com/trycua/cua/releases/download/cua-driver-rs-v${finalAttrs.version}/cua-driver-rs-${finalAttrs.version}-linux-x86_64-binary.tar.gz";
-    hash = "sha256-sL5SlCcZ2aBr981ire0xzvSHSoPvCAVoXhMrxW4x+SU=";
+    hash = "sha256-ampKQiezao4+aPHKe6o/7Dg1NiLsDYuGlPv3Sp75Ivg=";
   };
   sourceRoot = ".";
 
@@ -34,6 +35,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     gcc-unwrapped.lib
     libx11
     libxi
+    libxtst
     libxkbcommon
   ];
   runtimeDependencies = [

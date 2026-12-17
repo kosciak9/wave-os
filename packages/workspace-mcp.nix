@@ -202,14 +202,14 @@ assert lib.versionAtLeast py.mcp.version "2.3.0";
 assert lib.versionAtLeast py.pyasn1.version "0.6.4";
 py.buildPythonApplication (finalAttrs: {
   pname = "workspace-mcp";
-  version = "2.8.0";
+  version = "2.10.2";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "taylorwilsdon";
     repo = "google_workspace_mcp";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-eIztFLZv9BDuUFWO/sxQbPgcqzu8DPQEb0yBhY+Xhag=";
+    hash = "sha256-bH5cc5BbVX5kwbbC7WPLoLTYwRIeJcLVa19YZjclVHI=";
   };
 
   build-system = with py; [

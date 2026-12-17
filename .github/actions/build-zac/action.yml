@@ -8,14 +8,14 @@ runs:
   using: composite
   steps:
     - name: Install Nix
-      uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
+      uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
     - name: Configure Wave cache
-      uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+      uses: cachix/cachix-action@f42ebb772bec8558aecd613949a5669d0368b29f # v18.0.0
       with:
         name: wave-os
         authToken: ${{ inputs.cachix-auth-token }}
         skipPush: true
-        installCommand: nix profile add github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c#cachix
+        installCommand: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#cachix
     - name: Build receiver, image and native player checks
       shell: bash
       run: nix build --no-write-lock-file --out-link zac-cache --print-build-logs .#zac-cache

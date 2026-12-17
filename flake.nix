@@ -3,12 +3,12 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-ahri.url = "github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c";
-    deploy-rs.url = "github:serokell/deploy-rs/34e1c5895f8bfd00e2dfb12548c0041407dce717";
-    devenv-nixpkgs.url = "github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c";
+    nixpkgs-ahri.url = "github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
+    deploy-rs.url = "github:serokell/deploy-rs/0dda8bf218e333833cb7490fab343f86c5e26237";
+    devenv-nixpkgs.url = "github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
     # Keep the release-tested pin for Darwin's qtkeychain; Linux uses system packages in the home module.
     vicinae = {
-      url = "github:vicinaehq/vicinae/v0.31.0";
+      url = "github:vicinaehq/vicinae/v0.31.2";
     };
     vicinae-extensions = {
       url = "github:vicinaehq/extensions";
@@ -39,7 +39,7 @@
     };
 
     claude-code = {
-      url = "github:sadjow/claude-code-nix/v2.1.337";
+      url = "github:sadjow/claude-code-nix/v2.1.351";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -49,7 +49,7 @@
     };
 
     spotifast = {
-      url = "github:crmne/spotifast/v0.17.3";
+      url = "github:crmne/spotifast/v0.18.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

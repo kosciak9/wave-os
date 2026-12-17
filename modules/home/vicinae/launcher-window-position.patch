@@ -7,17 +7,21 @@ layer-shell path. The shared C++ path also covers macOS during show setup.
 diff --git a/src/server/src/ui/qml/launcher/LauncherWindow.qml b/src/server/src/ui/qml/launcher/LauncherWindow.qml
 --- a/src/server/src/ui/qml/launcher/LauncherWindow.qml
 +++ b/src/server/src/ui/qml/launcher/LauncherWindow.qml
-@@ -440,1 +440,1 @@
+@@ -465,3 +465,3 @@ LauncherWindowBase {
+         if (Launcher.canPositionWindow && root.autoPlaceOnShow)
 -            root.y = Screen.virtualY + (Screen.height - root.expandedHeight) / 3;
 +            root.y = Screen.virtualY + (Screen.height - root.expandedHeight) / 2;
-@@ -446,1 +446,1 @@
+     }
+@@ -471,3 +471,3 @@ LauncherWindowBase {
+             root.x = Screen.virtualX + (Screen.width - root.width) / 2;
 -            root.y = Screen.virtualY + (Screen.height - root.expandedHeight) / 3;
 +            root.y = Screen.virtualY + (Screen.height - root.expandedHeight) / 2;
+             Launcher.positionOnCursorScreen();
 diff --git a/src/server/src/ui/windows/launcher-window.cpp b/src/server/src/ui/windows/launcher-window.cpp
 --- a/src/server/src/ui/windows/launcher-window.cpp
 +++ b/src/server/src/ui/windows/launcher-window.cpp
-@@ -719,2 +719,2 @@ void LauncherWindow::positionOnCursorScreen() {
--  m_window->setPosition(avail.left() + (avail.width() - m_window->width()) / 2,
--                        avail.top() + (avail.height() - refHeight) / 3);
-+  m_window->setPosition(avail.left() + (avail.width() - m_window->width()) / 2,
-+                        avail.top() + (avail.height() - refHeight) / 2);
+@@ -94,3 +94,3 @@ public:
+     return {avail.left() + (avail.width() - m_window->width()) / 2,
+-            avail.top() + (avail.height() - expandedHeight) / 3};
++            avail.top() + (avail.height() - expandedHeight) / 2};
+   }

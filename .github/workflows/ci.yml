@@ -18,14 +18,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Nix
-        uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Configure devenv cache
-        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        uses: cachix/cachix-action@f42ebb772bec8558aecd613949a5669d0368b29f # v18.0.0
         with:
           name: devenv
-          installCommand: nix profile add github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c#cachix
+          installCommand: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#cachix
       - name: Install devenv
-        run: nix profile add github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c#devenv
+        run: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#devenv
       - name: Run nix-check
         run: devenv shell -- nix-check
 
@@ -41,14 +41,14 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Nix
-        uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Configure devenv cache
-        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        uses: cachix/cachix-action@f42ebb772bec8558aecd613949a5669d0368b29f # v18.0.0
         with:
           name: devenv
-          installCommand: nix profile add github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c#cachix
+          installCommand: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#cachix
       - name: Install devenv
-        run: nix profile add github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c#devenv
+        run: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#devenv
       # jayce and zilean use the private opencode-av input; a read-only deploy key on that repository fetches it.
       - name: Load the opencode-av deploy key
         if: matrix.target == 'jayce' || matrix.target == 'zilean'
@@ -161,14 +161,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Install Nix
-        uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Configure devenv cache
-        uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+        uses: cachix/cachix-action@f42ebb772bec8558aecd613949a5669d0368b29f # v18.0.0
         with:
           name: devenv
-          installCommand: nix profile add github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c#cachix
+          installCommand: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#cachix
       - name: Install devenv
-        run: nix profile add github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c#devenv
+        run: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#devenv
       - name: Run betterleaks
         run: |
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
