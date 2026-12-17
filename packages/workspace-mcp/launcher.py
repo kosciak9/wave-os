@@ -88,6 +88,10 @@ class WorkspacePolicy(Middleware):
                 description = f"{action}. Attachments are passed as base64 content; host files, attachment URLs and account signatures are not read. Pass file bytes inside codemode (resource.blob of an MCP binary resource, or file_read of a RAM file); do not copy them through model context."
                 for key in ("from_email", "include_signature"):
                     properties.pop(key, None)
+                if tool.name == "draft_gmail_message":
+                    # Upstream also lists, updates and permanently deletes the owner's drafts; only creation is permitted.
+                    for key in ("action", "draft_id", "page_size", "page_token", "query", "clear_fields"):
+                        properties.pop(key, None)
                 properties["attachments"] = {
                     "type": "array",
                     "items": {
@@ -165,6 +169,8 @@ class WorkspacePolicy(Middleware):
                     raise ToolError("Only inbox, read, star and importance flags may be changed.")
                 arguments[key] = labels
         elif name in {"draft_gmail_message", "send_gmail_message"}:
+            if name == "draft_gmail_message" and arguments.get("action", "create") != "create":
+                raise ToolError("Only creating Gmail drafts is permitted.")
             attachments = arguments.get("attachments")
             if attachments:
                 arguments["attachments"] = mail_attachments(attachments)

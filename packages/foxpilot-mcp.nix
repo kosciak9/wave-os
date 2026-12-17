@@ -8,11 +8,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "foxpilot-mcp";
-  version = "1.0.38";
+  version = "1.0.39";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/foxpilot-mcp/-/foxpilot-mcp-${finalAttrs.version}.tgz";
-    hash = "sha256-dTuacHMmsRTocKHxYW6PrYUMzuT5FP8Z86U+h1T2Z3w=";
+    hash = "sha256-NWx+KT3oHjj2y+eQR5aKJSH37LfMerxu+8InmRKsGN0=";
   };
 
   sourceRoot = "package";

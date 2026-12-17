@@ -27,25 +27,57 @@ let
   };
   webvtt = py.buildPythonPackage {
     pname = "webvtt-py";
-    version = "0.5.1";
+    version = "0.9.0";
     pyproject = true;
+    # 0.9.0's sdist uses the PEP 625 underscore name.
     src = fetchPypi {
-      pname = "webvtt-py";
-      version = "0.5.1";
-      hash = "sha256-IEDdMlJ33a3B4MbMZsvEodm2tJskxXoMM2Q3TD6KPcE=";
+      pname = "webvtt_py";
+      version = "0.9.0";
+      hash = "sha256-QdxSu0ijo80KAbK1ehxqh9CF5jYuS9DUW8QPskJyRj4=";
     };
     build-system = [ py.setuptools ];
     nativeBuildInputs = [ installShellFiles ];
+    # 0.9.0's test_properties imports hypothesis.
+    nativeCheckInputs = [ py.hypothesis ];
     postInstall = ''
       cat > _webvtt <<'EOF'
       #compdef webvtt
-      _arguments \
-        '(-h --help)'{-h,--help}'[show help]' \
-        '(-o --output)'{-o,--output}'[output directory]:directory:_directories' \
-        '(-d --target-duration)'{-d,--target-duration}'[segment duration]:seconds:' \
-        '(-m --mpegts)'{-m,--mpegts}'[presentation timestamp]:timestamp:' \
-        '1:command:(segment)' \
-        '2:WebVTT file:_files -g "*.vtt"'
+      local -a input
+      input=(
+        '(-h --help)'{-h,--help}'[show help]'
+        '(-f --format)'{-f,--format}'[input format]:format:(vtt srt sbv)'
+        '--encoding[encoding of an input without a BOM]:encoding:'
+        '1:caption file:_files -g "*.(vtt|srt|sbv)(-.)"'
+      )
+      local curcontext=$curcontext state line
+      _arguments -C \
+        '(- *)'{-h,--help}'[show help]' \
+        '(- *)--version[show version]' \
+        '1:command:((segment\:"segment captions for HLS" shift\:"shift caption timestamps" sync\:"synchronize drifting captions" validate\:"check captions for problems" convert\:"convert captions to another format"))' \
+        '*::arg:->args'
+      [[ $state == args ]] || return
+      case $words[1] in
+        segment) _arguments $input \
+          '(-o --output)'{-o,--output}'[output directory]:directory:_directories' \
+          '(-d --target-duration)'{-d,--target-duration}'[segment duration]:seconds:' \
+          '(-m --mpegts)'{-m,--mpegts}'[X-TIMESTAMP-MAP MPEG-TS value]:value:' \
+          '--duration[media length]:time:' \
+          '--overwrite[replace an earlier run]' ;;
+        shift) _arguments $input \
+          '(-o --output)'{-o,--output}'[output file]:file:_files' \
+          '(-s --start)'{-s,--start}'[shift only captions from this time]:time:' \
+          '--drop-before-zero[remove captions ending at or before zero]' \
+          '2:offset in seconds:' ;;
+        sync) _arguments $input \
+          '(-o --output)'{-o,--output}'[output file]:file:_files' \
+          '(--fps)*'{-p,--point}'[move time FROM to TO]:from time: :to time: ' \
+          '(-p --point)--fps[change frame rate FROM to TO]:from rate: :to rate: ' ;;
+        validate) _arguments $input ;;
+        convert) _arguments $input \
+          '(-o --output)'{-o,--output}'[output file]:file:_files' \
+          '(-t --to)'{-t,--to}'[output format]:format:(vtt srt sbv)' \
+          '--keep-formatting[keep cue formatting in SRT]' ;;
+      esac
       EOF
       installShellCompletion --zsh _webvtt
     '';

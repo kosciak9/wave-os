@@ -11,8 +11,8 @@
 let
   cfg = config.programs.agents.opencode;
   ccSafetyNet = pkgs.fetchzip {
-    url = "https://registry.npmjs.org/cc-safety-net/-/cc-safety-net-2.6.15.tgz";
-    hash = "sha256-s+WPxuYJePAM1BcFTlnfv8La5qMBN6x9+ukCVURqiug=";
+    url = "https://registry.npmjs.org/cc-safety-net/-/cc-safety-net-2.10.0.tgz";
+    hash = "sha256-4SN+Dlg5zDEGZyIn/NGohLQvQNkUcrkHv+VTiYLb+xQ=";
   };
   # Copy the entrypoint instead of linking it: after module realpath resolution its
   # own directory still contains the dependency.

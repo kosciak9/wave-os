@@ -551,9 +551,9 @@ let
   unbroker = pkgs.fetchFromGitHub {
     owner = "NousResearch";
     repo = "hermes-agent";
-    rev = "3de79b08f6d5b25f88e9c42b6895f40d4f34f43e";
+    rev = "801eece6c8ddf7c6752790c945a9110a6c06b435";
     sparseCheckout = [ "optional-skills/security/unbroker" ];
-    hash = "sha256-Eqbh9ZfGad6/W6YGJx4lKnckmQzmEwj+n8kB+YHp8U4=";
+    hash = "sha256-wZQsKa8L8KwQ8m2EYHD8PLcl9ah+pWOiT79hLOKguwQ=";
   };
   # nftables applies sandbox.nft to each sandbox's network from a container of its own.
   sandboxContext = pkgs.runCommand "alfred-sandbox-context" { } ''

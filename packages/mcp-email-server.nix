@@ -42,13 +42,13 @@ let
   py = python.pkgs;
   package = py.buildPythonApplication rec {
     pname = "mcp-email-server";
-    version = "1.18.0";
+    version = "1.20.3";
     pyproject = true;
 
     src = fetchPypi {
       pname = "mcp_email_server";
       inherit version;
-      hash = "sha256-U9qaxsoIOjhM86vF46hbj8DJPPhj5YUfa9+kum126mA=";
+      hash = "sha256-5yg+m1NOvb9VpGEPGzXbZ2zeEKhk2C7UdXcL4Y95MNg=";
     };
 
     build-system = [ py.hatchling ];
@@ -86,6 +86,9 @@ let
       pytestCheckHook
       pytest-asyncio
       pyyaml
+      # tests/test_docs.py loads the MkDocs config.
+      mkdocs
+      mkdocs-material
     ];
     disabledTests = [
       # Build the wheel with uv and the UI with Node.
