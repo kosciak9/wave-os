@@ -62,7 +62,7 @@ in
   imports = [
     ./desktop/cua-driver.nix
     ./desktop/watch.nix
-    ./desktop/voxtype.nix
+    ./desktop/hex.nix
     ../../modules/home/agents
     ../../modules/home/cli
     ../../modules/home/camofox/linux.nix

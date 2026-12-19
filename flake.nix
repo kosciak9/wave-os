@@ -53,6 +53,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    hex = {
+      url = "github:anomalyco/hex";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     zen-browser = {
       url = "github:youwen5/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -84,6 +89,7 @@
       nixos-hardware,
       home-manager,
       nix-flatpak,
+      hex,
       ...
     }:
     let
@@ -248,6 +254,7 @@
                 };
                 sharedModules = [
                   nix-flatpak.homeManagerModules.nix-flatpak
+                  hex.homeManagerModules.default
                 ];
                 users.kosciak = ./configurations/jayce/home.nix;
               };

@@ -130,11 +130,6 @@ ShellRoot {
         updateService: waveUpdate
     }
 
-    TranscriptionBubble {
-        targetScreen: root.primaryScreen
-        notificationService: notifications
-    }
-
     Osd {
         targetScreen: root.primaryScreen
     }
