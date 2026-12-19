@@ -34,7 +34,6 @@
     "mcp-gateway/api-key".owner = "kosciak";
     "cliproxyapi/api-key".owner = "kosciak";
     "cliproxyapi/base-url".owner = "kosciak";
-    "cliproxyapi/quota-key".owner = "kosciak";
   };
 
   boot = {
