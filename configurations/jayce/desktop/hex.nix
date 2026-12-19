@@ -1,8 +1,31 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
+let
+  # Hex has no copy-only dictation mode on Linux (labs.copy_only is
+  # macOS/Windows only), so the toggle stops with --print and copies the
+  # transcript to the clipboard instead of pasting it.
+  toggleCopy = pkgs.writeShellApplication {
+    name = "wave-hex-toggle-copy";
+    runtimeInputs = with pkgs; [
+      jq
+      wl-clipboard
+    ];
+    text = ''
+      hex_bin=${lib.getExe config.programs.hex.package}
+      recording=$($hex_bin status --json | ${lib.getExe pkgs.jq} -r '.capture.recording == "dictation"')
+      if [ "$recording" = "true" ]; then
+        text="$($hex_bin dictation stop --print)" || exit 0
+        [ -n "$text" ] && printf '%s' "$text" | ${lib.getExe' pkgs.wl-clipboard "wl-copy"} --selection clipboard
+      else
+        $hex_bin dictation start
+      fi
+    '';
+  };
+in
 {
   programs.hex = {
     enable = true;
@@ -18,8 +41,12 @@
     settings = {
       shortcut_mode = "toggle";
       indicator_position = "bottom";
+      # Terminals paste on Ctrl+Shift+V, not the Ctrl+V Hex sends by default.
+      paste_with_shift = true;
     };
   };
+
+  home.packages = [ toggleCopy ];
 
   programs.zsh.generatedCompletions.hex = "${lib.getExe config.programs.hex.package} completions zsh";
 }
