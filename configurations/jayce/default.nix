@@ -222,6 +222,10 @@
         # speed. CBR keeps the rate steady for the Switch's Wi-Fi; VBR peaks
         # there, and Mesa does not support BLBRC on this GPU.
         vaapi_quality = "quality";
+        # Moonlight on the Switch reports motion sensors, so `auto` emulates a
+        # DualSense. A virtual Switch Pro pad (USB vendor 057E) makes games that
+        # pick button glyphs by vendor show Nintendo buttons.
+        gamepad = "switch";
       };
     };
   };
