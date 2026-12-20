@@ -251,6 +251,15 @@ hl.window_rule({
     workspace = workspaceIds.music,
 })
 
+-- Under XWayland the game does not open fullscreen by itself. Every Proton game
+-- shares class steam_app_0, so the title limits the rule to the main window and
+-- leaves its separate movie player window alone.
+hl.window_rule({
+    name = "kotor-fullscreen",
+    match = { class = "^steam_app_0$", title = "^Star Wars: Knights of the Old Republic$" },
+    fullscreen = true,
+})
+
 local function dispatch(dispatcher)
     return hl.dispatch(dispatcher)
 end
