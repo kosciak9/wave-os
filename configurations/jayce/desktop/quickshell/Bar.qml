@@ -202,7 +202,8 @@ PanelWindow {
 
         Repeater {
             model: ScriptModel {
-                values: [...SystemTray.items.values].filter(item => !/spotify|spotifast|anomaly\.hex/i.test(item.id + " " + item.title))
+                // Hex registers its tray item as Id "hex" (Title "Hex") and has no Linux setting to hide it.
+                values: [...SystemTray.items.values].filter(item => !/spotify|spotifast|slack|^scape_/i.test(item.id + " " + item.title) && !/^(anomaly\.)?hex$/i.test(item.id))
             }
 
             delegate: Rectangle {
