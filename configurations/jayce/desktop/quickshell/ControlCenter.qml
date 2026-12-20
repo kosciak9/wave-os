@@ -13,6 +13,7 @@ Scope {
     required property var service
     required property var caffeinateService
     required property var lidOverrideService
+    required property var streamService
     required property var watchService
     required property var weatherService
     required property var batteryService
@@ -538,6 +539,19 @@ Scope {
                             alert: root.caffeinateService.error.length > 0
                             opacity: root.caffeinateService.pending ? 0.65 : 1
                             onToggled: root.caffeinateService.toggle()
+                        }
+
+                        Tile {
+                            icon: Quickshell.shellDir + (root.streamService.active ? "/assets/weather-sun.svg" : "/assets/weather-sun-cloudy.svg")
+                            title: "Sunshine"
+                            subtitle: root.streamService.error.length > 0 ? root.streamService.error
+                                : !root.streamService.known ? "Checking…"
+                                : root.streamService.pending ? "Switching…"
+                                : root.streamService.active ? "Streaming host · 1080p" : "Off"
+                            checked: root.streamService.known && root.streamService.active
+                            alert: root.streamService.error.length > 0
+                            opacity: root.streamService.pending ? 0.65 : 1
+                            onToggled: root.streamService.toggle()
                         }
 
                         Tile {
