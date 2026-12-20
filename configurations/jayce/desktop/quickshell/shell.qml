@@ -60,6 +60,10 @@ ShellRoot {
         id: lidOverride
     }
 
+    Stream {
+        id: stream
+    }
+
     WatchService {
         id: watch
     }
@@ -123,6 +127,7 @@ ShellRoot {
         service: notifications
         caffeinateService: caffeinate
         lidOverrideService: lidOverride
+        streamService: stream
         watchService: watch
         weatherService: weather
         batteryService: battery
