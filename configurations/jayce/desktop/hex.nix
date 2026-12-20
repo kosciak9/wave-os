@@ -25,6 +25,22 @@ let
       fi
     '';
   };
+
+  # SUPER+CTRL+D cancels a running dictation; when nothing is being
+  # transcribed it toggles Annotate instead, so one bind covers both.
+  cancelOrAnnotate = pkgs.writeShellApplication {
+    name = "wave-hex-cancel-or-annotate";
+    runtimeInputs = with pkgs; [ jq ];
+    text = ''
+      hex_bin=${lib.getExe config.programs.hex.package}
+      recording=$($hex_bin status --json | ${lib.getExe pkgs.jq} -r '.capture.recording')
+      if [ "$recording" = "dictation" ]; then
+        $hex_bin dictation cancel
+      else
+        $hex_bin annotate toggle
+      fi
+    '';
+  };
 in
 {
   programs.hex = {
@@ -43,10 +59,18 @@ in
       indicator_position = "bottom";
       # Terminals paste on Ctrl+Shift+V, not the Ctrl+V Hex sends by default.
       paste_with_shift = true;
+      # dictation_hotkey is a required setting in 3.9.1: `none` is refused
+      # ("add a modifier, such as option+none"), so Alt+Space cannot be
+      # cleared. Move it to an unused combo instead; SUPER+D (the clipboard
+      # toggle above) is the only dictation entry point in practice.
+      dictation_hotkey = "control+option+shift+f12";
     };
   };
 
-  home.packages = [ toggleCopy ];
+  home.packages = [
+    toggleCopy
+    cancelOrAnnotate
+  ];
 
   # Annotate records through Hyprland's ScreenCast portal, whose picker shows
   # on every capture until a restore token is saved. Pre-check its "Remember

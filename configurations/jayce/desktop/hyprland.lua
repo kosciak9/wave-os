@@ -705,7 +705,7 @@ hl.bind(mod .. " + SPACE", hl.dsp.exec_cmd("vicinae toggle"), { description = "T
 hl.bind(mod .. " + CTRL + SPACE", hl.dsp.exec_cmd("vicinae cmd launch @tinkerbells/pass:pass"), { description = "Open passwords" })
 hl.bind(mod .. " + X", hl.dsp.exec_cmd("qs -c wave ipc call notifications toggle"), { description = "Toggle control center" })
 hl.bind(mod .. " + D", hl.dsp.exec_cmd("wave-hex-toggle-copy"), { description = "Toggle dictation to clipboard" })
-hl.bind(mod .. " + CTRL + D", hl.dsp.exec_cmd("hex dictation cancel"), { description = "Cancel dictation" })
+hl.bind(mod .. " + CTRL + D", hl.dsp.exec_cmd("wave-hex-cancel-or-annotate"), { description = "Cancel dictation, else toggle Annotate" })
 hl.bind(mod .. " + ALT + L", hl.dsp.exec_cmd("loginctl lock-session"), { description = "Lock session" })
 hl.bind(mod .. " + W", hl.dsp.window.close(), { description = "Close window" })
 
