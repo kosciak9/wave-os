@@ -424,6 +424,12 @@ in
     gtk4.extraConfig.gtk-application-prefer-dark-theme = 1;
   };
 
+  # The Settings portal reported color-scheme 0 (no preference), which
+  # Rune/Hex treats as authoritative light — its fallback never overrides a
+  # portal answer — so the Hex capsule/HUD stayed white despite the dark
+  # GTK theme above. prefer-dark makes the portal answer 1.
+  dconf.settings."org/gnome/desktop/interface".color-scheme = "prefer-dark";
+
   qt = {
     enable = true;
     platformTheme.name = "qtct";
