@@ -19,7 +19,9 @@ let
       recording=$($hex_bin status --json | ${lib.getExe pkgs.jq} -r '.capture.recording == "dictation"')
       if [ "$recording" = "true" ]; then
         text="$($hex_bin dictation stop --print)" || exit 0
-        [ -n "$text" ] && printf '%s' "$text" | ${lib.getExe' pkgs.wl-clipboard "wl-copy"} --selection clipboard
+        # wl-clipboard 2.3 has no --selection flag (clipboard is the
+        # default); passing one made wl-copy fail and copy nothing.
+        [ -n "$text" ] && printf '%s' "$text" | ${lib.getExe' pkgs.wl-clipboard "wl-copy"}
       else
         $hex_bin dictation start
       fi
