@@ -48,5 +48,14 @@ in
 
   home.packages = [ toggleCopy ];
 
+  # Annotate records through Hyprland's ScreenCast portal, whose picker shows
+  # on every capture until a restore token is saved. Pre-check its "Remember
+  # this choice" box so one accepted picker persists the token.
+  xdg.configFile."hypr/xdph.conf".text = ''
+    screencopy {
+        allow_token_by_default = true
+    }
+  '';
+
   programs.zsh.generatedCompletions.hex = "${lib.getExe config.programs.hex.package} completions zsh";
 }
