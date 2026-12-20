@@ -4,13 +4,20 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Mirrors wave-stream.service. The unit is rarely used, so a slow poll follows
-// it instead of a bus subscription; a toggle refreshes the state at once.
+// Mirrors `wave stream`. The units are rarely used, so a slow poll follows
+// them instead of a bus subscription; a command refreshes the state at once.
 Scope {
     id: root
 
+    readonly property var modes: [
+        { id: "1080p", name: "Docked", detail: "1920x1080" },
+        { id: "720p", name: "Handheld", detail: "1280x720" }
+    ]
+
     property bool known: false
     property string unitState: ""
+    // The running mode, or the one a click on the tile starts when it is off.
+    property string mode: "1080p"
     property bool commandPending: false
     property string commandError: ""
     readonly property bool active: unitState === "active"
@@ -18,11 +25,19 @@ Scope {
     readonly property string error: commandError || (unitState === "failed" ? "Stream host failed. Click to retry." : "")
 
     function toggle(): void {
-        if (!known || pending)
+        run(active ? ["off"] : ["on", mode])
+    }
+
+    function select(id: string): void {
+        run(["on", id])
+    }
+
+    function run(args: var): void {
+        if (!known || commandPending)
             return
         commandError = ""
         commandPending = true
-        command.command = ["systemctl", "--user", active ? "stop" : "start", "wave-stream.service"]
+        command.command = ["wave", "stream"].concat(args)
         command.running = true
     }
 
@@ -33,12 +48,19 @@ Scope {
 
     Process {
         id: query
-        command: ["systemctl", "--user", "show", "wave-stream.service", "--property=ActiveState", "--value"]
+        command: ["wave", "stream", "status"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
-                root.unitState = text.trim()
-                root.known = root.unitState.length > 0
+                try {
+                    const status = JSON.parse(text)
+                    root.unitState = status.state
+                    if (status.mode !== null)
+                        root.mode = status.mode
+                    root.known = true
+                } catch (error) {
+                    root.known = false
+                }
             }
         }
     }

@@ -25,9 +25,10 @@ let
   waveDisplay = "${lib.getExe pkgs.wave} display";
   hyprctl = lib.getExe' pkgs.wave-hyprland "hyprctl";
   systemctl = "${pkgs.systemd}/bin/systemctl --user";
-  # Moonlight clients get a 1080p picture captured 1:1; Sunshine probes the
-  # output when it starts, so the mode must change first.
-  streamMode = ''hl.monitor({ output = "eDP-1", mode = "1920x1080@165", position = "auto", scale = 1 })'';
+  # The Moonlight client gets the picture captured 1:1, so the screen takes
+  # the instance's mode (wave-stream@1920x1080 or @1280x720). Sunshine probes
+  # the output when it starts, so the mode must change first.
+  streamMode = ''hl.monitor({ output = "eDP-1", mode = "%i@165", position = "auto", scale = 1 })'';
   lockStatus = pkgs.writeShellApplication {
     name = "wave-lock-status";
     runtimeInputs = [ pkgs.coreutils ];
@@ -481,13 +482,13 @@ in
       };
       Install.WantedBy = [ sessionTarget ];
     };
-    # Turns the laptop into a stream host for Moonlight. Idle lock and DPMS
-    # would black out the capture, so an idle inhibitor is held while it runs.
-    # Stopping restores the screen by reloading the Hyprland config, the one
-    # place that defines the normal mode.
-    wave-stream = {
+    # Turns the laptop into a stream host for Moonlight; start it with
+    # `wave stream on`. Idle lock and DPMS would black out the capture, so an
+    # idle inhibitor is held while it runs. Stopping restores the screen by
+    # reloading the Hyprland config, the one place that defines the normal mode.
+    "wave-stream@" = {
       Unit = {
-        Description = "Stream host: Sunshine on a 1080p screen without idle lock";
+        Description = "Stream host: Sunshine on a %i screen without idle lock";
         After = [ "wayland-session-waitenv.service" ];
         PartOf = [ sessionTarget ];
       };

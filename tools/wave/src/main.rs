@@ -21,6 +21,8 @@ mod process;
 mod remote;
 mod source;
 mod state;
+#[cfg(target_os = "linux")]
+mod stream;
 mod switch;
 #[cfg(target_os = "linux")]
 mod watch;
@@ -98,6 +100,12 @@ enum Action {
     Display {
         #[command(subcommand)]
         command: display::Command,
+    },
+    /// Stream host for Moonlight: Sunshine, a matching screen mode and no idle lock
+    #[cfg(target_os = "linux")]
+    Stream {
+        #[command(subcommand)]
+        command: stream::Command,
     },
     /// Run the night light: warm the screen through civil twilight at this location
     #[cfg(target_os = "linux")]
@@ -202,6 +210,8 @@ fn run(action: Action) -> Result<i32> {
         Action::Caffeinate { command } => caffeinate::run(command),
         #[cfg(target_os = "linux")]
         Action::Display { command } => display::run(command),
+        #[cfg(target_os = "linux")]
+        Action::Stream { command } => stream::run(command),
         #[cfg(target_os = "linux")]
         Action::NightLight => night_light::run(),
         #[cfg(target_os = "linux")]

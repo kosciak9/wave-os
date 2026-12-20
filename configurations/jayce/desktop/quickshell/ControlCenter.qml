@@ -155,6 +155,10 @@ Scope {
             PowerProfiles.profile = PowerProfile.PowerSaver
     }
 
+    function streamIcon(mode: string): string {
+        return mode === "1080p" ? "switch-docked.svg" : mode === "720p" ? "switch-handheld.svg" : "switch-off.svg"
+    }
+
     function caffeinateStatus(): string {
         if (caffeinateService.error.length > 0)
             return caffeinateService.error
@@ -542,16 +546,19 @@ Scope {
                         }
 
                         Tile {
-                            icon: Quickshell.shellDir + (root.streamService.active ? "/assets/weather-sun.svg" : "/assets/weather-sun-cloudy.svg")
+                            icon: Quickshell.shellDir + "/assets/" + root.streamIcon(root.streamService.active ? root.streamService.mode : "")
                             title: "Sunshine"
                             subtitle: root.streamService.error.length > 0 ? root.streamService.error
                                 : !root.streamService.known ? "Checking…"
                                 : root.streamService.pending ? "Switching…"
-                                : root.streamService.active ? "Streaming host · 1080p" : "Off"
+                                : root.streamService.active ? "Streaming host · " + root.streamService.mode : "Off"
                             checked: root.streamService.known && root.streamService.active
+                            expandable: true
+                            expanded: root.section === "stream"
                             alert: root.streamService.error.length > 0
                             opacity: root.streamService.pending ? 0.65 : 1
                             onToggled: root.streamService.toggle()
+                            onExpandToggled: root.toggleSection("stream")
                         }
 
                         Tile {
@@ -610,7 +617,7 @@ Scope {
                                     width: parent.width; height: 24
                                     Text {
                                         anchors.left: parent.left; anchors.leftMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                                        text: root.section === "wifi" ? "Networks" : root.section === "tailscale" ? "Exit nodes" : "Devices"
+                                        text: root.section === "wifi" ? "Networks" : root.section === "tailscale" ? "Exit nodes" : root.section === "stream" ? "Resolution" : "Devices"
                                         color: Theme.fujiGray; font.family: Theme.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold
                                     }
                                     Text {
@@ -649,6 +656,24 @@ Scope {
                                         onClicked: root.tailscaleService.selectExitNode(modelData.address)
                                         Icon {
                                             visible: modelData.id === root.tailscaleService.exitNodeId
+                                            source: Quickshell.shellDir + "/assets/check.svg"
+                                        }
+                                    }
+                                }
+
+                                Repeater {
+                                    model: root.section === "stream" ? root.streamService.modes : []
+                                    delegate: ListRow {
+                                        required property var modelData
+                                        icon: Quickshell.shellDir + "/assets/" + root.streamIcon(modelData.id)
+                                        title: modelData.name + " · " + modelData.id
+                                        subtitle: modelData.detail
+                                        highlighted: modelData.id === root.streamService.mode && root.streamService.active
+                                        busy: root.streamService.pending
+                                        enabled: root.streamService.known && !root.streamService.pending
+                                        onClicked: root.streamService.select(modelData.id)
+                                        Icon {
+                                            visible: modelData.id === root.streamService.mode && root.streamService.active
                                             source: Quickshell.shellDir + "/assets/check.svg"
                                         }
                                     }
