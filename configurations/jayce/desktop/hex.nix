@@ -5,23 +5,21 @@
   ...
 }:
 let
-  # Hex has no copy-only dictation mode on Linux (labs.copy_only is
-  # macOS/Windows only), so the toggle stops with --print and copies the
-  # transcript to the clipboard instead of pasting it.
-  toggleCopy = pkgs.writeShellApplication {
-    name = "wave-hex-toggle-copy";
-    runtimeInputs = with pkgs; [
-      jq
-      wl-clipboard
-    ];
+  # SUPER+D: plain dictation toggle with automatic paste (no clipboard
+  # detour). While Annotate records it stops the capture instead of
+  # starting a dictation over it; `status --json` does not report Annotate,
+  # so that check reads `hex annotate status` ("Capturing into …").
+  dictate = pkgs.writeShellApplication {
+    name = "wave-hex-dictate";
+    runtimeInputs = with pkgs; [ jq ];
     text = ''
       hex_bin=${lib.getExe config.programs.hex.package}
-      recording=$($hex_bin status --json | ${lib.getExe pkgs.jq} -r '.capture.recording == "dictation"')
-      if [ "$recording" = "true" ]; then
-        text="$($hex_bin dictation stop --print)" || exit 0
-        # wl-clipboard 2.3 has no --selection flag (clipboard is the
-        # default); passing one made wl-copy fail and copy nothing.
-        [ -n "$text" ] && printf '%s' "$text" | ${lib.getExe' pkgs.wl-clipboard "wl-copy"}
+      recording=$($hex_bin status --json | ${lib.getExe pkgs.jq} -r '.capture.recording')
+      annotate_status=$($hex_bin annotate status)
+      if [ "$recording" = "dictation" ]; then
+        $hex_bin dictation stop
+      elif [ "''${annotate_status#Capturing}" != "$annotate_status" ]; then
+        $hex_bin annotate stop
       else
         $hex_bin dictation start
       fi
@@ -58,19 +56,22 @@ in
     installModel = true;
     settings = {
       shortcut_mode = "toggle";
-      indicator_position = "bottom";
+      # Top, under the Annotate capsule (its edge is hardcoded there), so
+      # dictation and Annotate indicators share one spot instead of
+      # splitting between the top and bottom edges.
+      indicator_position = "top";
       # Terminals paste on Ctrl+Shift+V, not the Ctrl+V Hex sends by default.
       paste_with_shift = true;
       # dictation_hotkey is a required setting in 3.9.1: `none` is refused
       # ("add a modifier, such as option+none"), so Alt+Space cannot be
-      # cleared. Move it to an unused combo instead; SUPER+D (the clipboard
+      # cleared. Move it to an unused combo instead; SUPER+D (the dictate
       # toggle above) is the only dictation entry point in practice.
       dictation_hotkey = "control+option+shift+f12";
     };
   };
 
   home.packages = [
-    toggleCopy
+    dictate
     cancelOrAnnotate
   ];
 
