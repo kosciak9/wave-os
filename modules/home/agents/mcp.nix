@@ -9,7 +9,7 @@
 
     mcpGatewayURL = lib.mkOption {
       type = lib.types.str;
-      default = "https://kosciak.mcps.alergeek.me/servers";
+      default = "https://mcp.alergeek.cloud/servers";
       description = "The MCP gate of the AV config panel, which serves the person's MCP servers at <url>/<name> to computers holding one of their device tokens (sops mcp-gateway/api-key).";
     };
 
