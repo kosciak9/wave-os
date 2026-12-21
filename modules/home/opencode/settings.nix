@@ -136,14 +136,6 @@ in
       source = ./plugins/limit-wake.ts;
       force = true;
     };
-    # Answers opencode-blindfold secret requests from servers added to OpenCode Desktop; its own
-    # GUI only listens to the desktop's built-in server. Desktop loads plugin GUIs only from its
-    # own server, so on a server it merely connects to, such as an AV coordinator, this stays idle.
-    # See the plugin's package.json.
-    "opencode/plugins/blindfold-desktop" = {
-      source = ./plugins/blindfold-desktop;
-      force = true;
-    };
     # Package resolution from the plugin finds this pinned dependency without an npm install.
     "opencode/plugins/safety-net" = {
       source = safetyNetPlugin;

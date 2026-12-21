@@ -26,17 +26,15 @@ ShellRoot {
 
     readonly property bool opencodeFocused: {
         const window = ToplevelManager.activeToplevel
-        return window !== null && String(window.appId).toLowerCase() === "ai.opencode.desktop"
+        return window !== null && String(window.appId).toLowerCase() === "me.alergeek.avcode"
     }
 
     onOpencodeFocusedChanged: {
         if (!opencodeFocused) return
-        // The desktop app does not withdraw its notifications when you open the session. Its desktop
-        // entry is ai.opencode.desktop.desktop; depending on how Electron passes it, appKey makes it
-        // ai.opencode.desktop or ai.opencode, and without one the app name opencode is the key.
-        notifications.clearApp("ai.opencode")
-        notifications.clearApp("ai.opencode.desktop")
-        notifications.clearApp("opencode")
+        // The desktop app does not withdraw its notifications when you open the session. They carry the
+        // desktop entry me.alergeek.avcode; without it appKey falls back to the app name AVCode.
+        notifications.clearApp("me.alergeek.avcode")
+        notifications.clearApp("avcode")
     }
 
     readonly property bool slackFocused: {
