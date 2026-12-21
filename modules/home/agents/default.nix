@@ -34,6 +34,7 @@
       "context7"
       "parallel-search"
       "openseo"
+      "kaneo"
     ];
   };
 
