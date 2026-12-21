@@ -9,6 +9,52 @@
 
 let
   uid = 1001;
+
+  # sops-nix restarts system units only, while Alfred's secret readers are his user
+  # services; each wrapper oneshot below bridges one reader to the system manager.
+  restartUnit = unit: "wave-alfred-restart-${unit}";
+  secretReaders = {
+    "alfred/env" = [ "alfred" ];
+    "alfred/prompt.md" = [ "alfred" ];
+    # The supervisor and every bridge verify this token at start, so a new bridge
+    # must join the list or it keeps rejecting the rotated one.
+    "alfred/mcp-token" = [
+      "alfred"
+    ]
+    ++ map (bridge: "alfred-mcp-${bridge}") [
+      "anytype"
+      "camofox"
+      "google"
+      "languagetool"
+      "obsidian"
+      "opencode"
+      "proton"
+      "sandbox"
+      "substack"
+      "whatsapp"
+      "x"
+    ];
+    "alfred/anytype-api-key" = [ "alfred-mcp-anytype" ];
+    "alfred/anytype-space-id" = [ "alfred-mcp-anytype" ];
+    "alfred/obsidian-vault-path" = [ "alfred-mcp-obsidian" ];
+    "alfred/google-workspace-client.json" = [ "alfred-mcp-google" ];
+    "alfred/google-workspace-email" = [ "alfred-mcp-google" ];
+    "alfred/twenty-mcp-url" = [ "alfred" ];
+    "alfred/twenty-api-key" = [ "alfred" ];
+    "alfred/substack-publication-url" = [ "alfred-mcp-substack" ];
+    "alfred/substack-session-token" = [ "alfred-mcp-substack" ];
+    "alfred/x-session.json" = [ "alfred-mcp-x" ];
+    "alfred/openrouter-api-key" = [ "alfred" ];
+    "camofox/vnc-password" = [ "camofox-browser" ];
+    "protonmail/address" = [ "alfred-mcp-proton" ];
+    "protonmail/bridge-password" = [ "alfred-mcp-proton" ];
+    "slack-mirror/mcp-token" = [
+      "alfred"
+      "slack-mirror"
+    ];
+    "slack-mirror/session.json" = [ "slack-mirror" ];
+  };
+  readerUnits = lib.unique (lib.flatten (lib.attrValues secretReaders));
 in
 {
   users = {
@@ -35,32 +81,10 @@ in
     groups.alfred.gid = uid;
   };
 
-  sops.secrets =
-    lib.genAttrs
-      [
-        "alfred/env"
-        "alfred/prompt.md"
-        "alfred/mcp-token"
-        "alfred/anytype-api-key"
-        "alfred/anytype-space-id"
-        "alfred/obsidian-vault-path"
-        "alfred/google-workspace-client.json"
-        "alfred/google-workspace-email"
-        "alfred/twenty-mcp-url"
-        "alfred/twenty-api-key"
-        "alfred/substack-publication-url"
-        "alfred/substack-session-token"
-        "alfred/x-session.json"
-        "alfred/openrouter-api-key"
-        "camofox/vnc-password"
-        "protonmail/address"
-        "protonmail/bridge-password"
-        "slack-mirror/mcp-token"
-        "slack-mirror/session.json"
-      ]
-      (_: {
-        owner = "alfred";
-      });
+  sops.secrets = lib.mapAttrs (_: readers: {
+    owner = "alfred";
+    restartUnits = map (unit: "${restartUnit unit}.service") readers;
+  }) secretReaders;
 
   systemd = {
     # His home is a nofail mount on the storage disk: without it his stack must not start on the
@@ -75,7 +99,26 @@ in
         Type = "oneshot";
         ExecStart = "${pkgs.acl}/bin/setfacl -m u:alfred:r-- /home/kosciak/.config/opencode/service.json";
       };
-    };
+    }
+    // lib.genAttrs (map restartUnit readerUnits) (
+      unit:
+      let
+        reader = lib.removePrefix "wave-alfred-restart-" unit;
+      in
+      {
+        description = "Restart alfred's ${reader} user service after a secret change";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "user@${toString uid}.service" ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = "${pkgs.writeShellScript unit ''
+            ${pkgs.systemd}/bin/systemctl --machine=alfred@ --user try-restart ${lib.escapeShellArg "${reader}.service"} ||
+              printf '%s\n' "could not restart alfred's ${reader} user service; it keeps the old secret until restarted" >&2
+          ''}";
+        };
+      }
+    );
 
     paths.alfred-opencode-service-acl = {
       wantedBy = [ "multi-user.target" ];

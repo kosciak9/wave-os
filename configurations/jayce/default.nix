@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   options,
   pkgs,
@@ -31,9 +32,38 @@
 
   # The Home Manager services read these through osConfig.
   sops.secrets = {
-    "mcp-gateway/api-key".owner = "kosciak";
-    "cliproxyapi/api-key".owner = "kosciak";
-    "cliproxyapi/base-url".owner = "kosciak";
+    "mcp-gateway/api-key" = {
+      owner = "kosciak";
+      restartUnits = [ "wave-opencode-user-restart.service" ];
+    };
+    "cliproxyapi/api-key" = {
+      owner = "kosciak";
+      restartUnits = [ "wave-opencode-user-restart.service" ];
+    };
+    "cliproxyapi/base-url" = {
+      owner = "kosciak";
+      restartUnits = [ "wave-opencode-user-restart.service" ];
+    };
+  };
+
+  # sops-nix restarts system units only, and the opencode server is kosciak's user
+  # service reading the gateway secrets at start; this oneshot bridges the two. It runs
+  # after kosciak's user manager so the restart reaches it, and a failed restart is
+  # logged rather than silently dropped.
+  systemd.services.wave-opencode-user-restart = {
+    description = "Restart kosciak's opencode user service after a gateway secret change";
+    wantedBy = [ "multi-user.target" ];
+    after = lib.optional (
+      config.users.users.kosciak.uid != null
+    ) "user@${toString config.users.users.kosciak.uid}.service";
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.writeShellScript "wave-opencode-user-restart" ''
+        ${pkgs.systemd}/bin/systemctl --machine=kosciak@ --user try-restart opencode.service ||
+          printf '%s\n' "could not restart kosciak's opencode user service; it keeps the old secret until restarted" >&2
+      ''}";
+    };
   };
 
   boot = {
