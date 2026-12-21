@@ -71,6 +71,11 @@ let
     patches = [ ./blindfold/ots-link.patch ];
   };
   plugins = [
+    # The fork's built-in home memory: a shared files/ workspace and a daily maintenance session
+    # that writes its own skills into ~/.config/opencode/skills; skills come from Nix. Removing the
+    # plugin, rather than turning off its home_memory flag, also stops it in a running location
+    # on reload and outlasts a project's own experimental block.
+    "-opencode.home-memory"
     {
       package = "${blindfold}";
       options = {
