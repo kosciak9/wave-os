@@ -17,6 +17,10 @@ let
       ${podman} rm --force openclaw-lightpanda >/dev/null 2>&1 || true
 
       # Every MCP session is an isolated page and cookie jar; nothing persists.
+      # Clients that drop the connection without ending their session leave
+      # its browser thread and memory behind, so a session idle for an hour is
+      # closed; a request in it after that gets 404 and needs a new session.
+      # Without expiry, abandoned sessions exhaust the pids or memory limit.
       exec ${podman} run --rm \
         --name openclaw-lightpanda \
         --pull=missing \
@@ -35,6 +39,7 @@ let
         /bin/lightpanda mcp \
         --host 0.0.0.0 \
         --port 9378 \
+        --http-session-timeout 3600 \
         --block-private-networks \
         --block-cidrs 100.64.0.0/10
     '';
