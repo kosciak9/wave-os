@@ -317,39 +317,42 @@
     };
     nix-ld = {
       enable = true;
-      # Prebuilt Electron from npm (desktop apps run from source) and prebuilt
-      # GPU terminals that dlopen Wayland, Vulkan, PulseAudio and PAM.
-      libraries = with pkgs; [
-        alsa-lib
-        at-spi2-atk
-        at-spi2-core
-        atk
-        cairo
-        cups
-        dbus
-        expat
-        glib
-        gtk3
-        libdrm
-        libgbm
-        libglvnd
-        libpulseaudio
-        libsecret
-        libx11
-        libxcb
-        libxcomposite
-        libxdamage
-        libxext
-        libxfixes
-        libxkbcommon
-        libxrandr
-        linux-pam
-        nspr
-        nss
-        pango
-        vulkan-loader
-        wayland
-      ];
+      # Prebuilt Electron from npm (desktop apps run from source), prebuilt
+      # GPU terminals that dlopen Wayland, Vulkan, PulseAudio and PAM, and the
+      # browser (CEF) and Office preview engines the opencode desktop downloads.
+      libraries =
+        pkgs.opencode-av-desktop.passthru.nixLdLibraries
+        ++ (with pkgs; [
+          alsa-lib
+          at-spi2-atk
+          at-spi2-core
+          atk
+          cairo
+          cups
+          dbus
+          expat
+          glib
+          gtk3
+          libdrm
+          libgbm
+          libglvnd
+          libpulseaudio
+          libsecret
+          libx11
+          libxcb
+          libxcomposite
+          libxdamage
+          libxext
+          libxfixes
+          libxkbcommon
+          libxrandr
+          linux-pam
+          nspr
+          nss
+          pango
+          vulkan-loader
+          wayland
+        ]);
     };
     fuse.enable = true;
     # Lets scheme handlers registered by AppImages (e.g. scape://) exec them directly.

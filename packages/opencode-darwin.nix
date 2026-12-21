@@ -10,20 +10,20 @@
 }:
 
 let
-  version = "2.6.1";
+  version = "2.6.6";
   release =
     {
       "aarch64-darwin" = {
         target = "darwin-arm64";
-        hash = "sha256-SR27lQIj+hZIVHg+DbxFz3P5Wv1ogspUBk4G2hbbs38=";
+        hash = "sha256-CKfHrxNu8ZpmuuceA1P6jdBxcNnCo2ktBQj3SmIECiQ=";
       };
       "aarch64-linux" = {
         target = "linux-arm64";
-        hash = "sha256-+rZBgy1xofvfA9UjvVQ9ZAk7XA9yDbrbqEptEJFcUbM=";
+        hash = "sha256-xQFpVAn0FQvLJtSvSsooaSeFwJJ8w6k6KcDB7rC6K0Q=";
       };
       "x86_64-linux" = {
         target = "linux-x64";
-        hash = "sha256-11fnCC/Nb1SQ+a9U7CU8+3M7Hhdun8Vlq7W67BV1u64=";
+        hash = "sha256-lSOlWc6u3wR548QeSrnB411K2Xm2PZOJJm6aGwZGOKU=";
       };
     }
     .${stdenv.hostPlatform.system};

@@ -131,8 +131,30 @@
           };
           opencode = final.callPackage ./packages/opencode-darwin.nix { };
           opencode-av = inputs.opencode-av.packages.${final.stdenv.hostPlatform.system}.opencode;
+          # The fork's nix/hashes.json lags its Cargo.lock: it names older psychoscript and rune
+          # revisions, so these two came from the build's hash mismatch. Drop the override once the
+          # fork lists them.
           opencode-av-desktop =
-            inputs.opencode-av.packages.${final.stdenv.hostPlatform.system}.opencode-desktop;
+            (inputs.opencode-av.packages.${final.stdenv.hostPlatform.system}.opencode-desktop.override {
+              desktopHashes =
+                final.lib.recursiveUpdate
+                  (builtins.fromJSON (builtins.readFile "${inputs.opencode-av}/nix/hashes.json")).desktop
+                  {
+                    cargoGit = {
+                      "https://github.com/anomalyco/psychoscript#8e22e3f360341c831c7483b6fa3589da310fd180" =
+                        "sha256-uTNGxrulqKNyjryYfWK0Aqg3l8W+ufcFyt++iOaTYrM=";
+                      "https://github.com/anomalyco/rune#0762f0724dee1661040455f44d7d7178e71410d8" =
+                        "sha256-UKY2nQ8tlkdf3PdCDzo6cz+3F0NGNg/sxqmcXKb7ty0=";
+                    };
+                  };
+            }).overrideAttrs
+              (old: {
+                # The fork builds the desktop to find service-prod.json, but its Nix CLI (channel
+                # latest) registers the user service in service.json.
+                env = old.env // {
+                  OPENCODE_RUNE_SERVICE_FILE = "service.json";
+                };
+              });
           opencode-rescue = final.callPackage ./packages/opencode-rescue.nix { };
           kanagawa-gtk-theme = final.callPackage ./packages/kanagawa-gtk-theme.nix { };
           openclaw-sandbox-machine-check =
