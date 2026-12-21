@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   inputs,
@@ -99,7 +100,7 @@ in
     ];
     sessionVariables = {
       ANDROID_HOME = "$HOME/.local/share/android-sdk";
-      BROWSER = lib.getExe zenBrowser;
+      BROWSER = lib.getExe config.programs.zen-browser.finalPackage;
       GTK_USE_PORTAL = "1";
       QT_QPA_PLATFORM = "wayland";
       _JAVA_AWT_WM_NONREPARENTING = "1";
@@ -137,7 +138,6 @@ in
       tesseract
       waytator
       wl-clipboard
-      zenBrowser
     ];
   };
 

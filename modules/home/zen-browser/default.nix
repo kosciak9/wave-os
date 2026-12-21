@@ -14,6 +14,17 @@ let
     ;
   cfg = config.programs.zen-browser;
   jsonFormat = pkgs.formats.json { };
+  # zen-browser-flake builds its package with callPackage, so its .override drops
+  # extraPolicies; the policies have to go to the wrapFirefox call inside it.
+  finalPackage =
+    if cfg.package == null || cfg.policies == { } then
+      cfg.package
+    else
+      cfg.package.override (old: {
+        wrapFirefox =
+          browser: args:
+          old.wrapFirefox browser (args // { extraPolicies = (args.extraPolicies or { }) // cfg.policies; });
+      });
   profileRoot =
     if pkgs.stdenv.hostPlatform.isDarwin then
       "Library/Application Support/Zen"
@@ -105,6 +116,19 @@ in
       description = "JSON-compatible Firefox/Zen preferences written to user.js.";
     };
 
+    policies = mkOption {
+      type = types.attrsOf jsonFormat.type;
+      default = { };
+      description = "Enterprise policies built into the Zen package (policies.json).";
+    };
+
+    finalPackage = mkOption {
+      type = types.nullOr types.package;
+      readOnly = true;
+      default = finalPackage;
+      description = "The Zen package with the policies applied.";
+    };
+
     userChrome = mkOption {
       type = types.nullOr types.path;
       default = ./config/userChrome.css;
@@ -119,8 +143,15 @@ in
   };
 
   config = mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.policies == { } || cfg.package != null;
+        message = "programs.zen-browser.policies needs programs.zen-browser.package.";
+      }
+    ];
+
     home = {
-      packages = lib.optional (cfg.package != null) cfg.package;
+      packages = lib.optional (finalPackage != null) finalPackage;
 
       activation.zenBrowserProfiles = lib.hm.dag.entryBefore [ "linkGeneration" ] ''
         for managed_path in ${lib.concatMapStringsSep " " lib.escapeShellArg managedFilePaths}; do
