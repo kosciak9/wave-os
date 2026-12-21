@@ -35,6 +35,7 @@
       "parallel-search"
       "openseo"
       "kaneo"
+      "tela"
     ];
   };
 
