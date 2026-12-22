@@ -39,7 +39,7 @@
     };
 
     claude-code = {
-      url = "github:sadjow/claude-code-nix/v2.1.351";
+      url = "github:sadjow/claude-code-nix/v2.1.355";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -131,9 +131,8 @@
           };
           opencode = final.callPackage ./packages/opencode-darwin.nix { };
           opencode-av = inputs.opencode-av.packages.${final.stdenv.hostPlatform.system}.opencode;
-          # The fork's nix/hashes.json lags its Cargo.lock: it names older psychoscript and rune
-          # revisions, so these two came from the build's hash mismatch. Drop the override once the
-          # fork lists them.
+          # The fork's nix/hashes.json lags its desktop Cargo.lock: it names an older rune revision,
+          # so this hash came from nix-prefetch-git. Drop the override once the fork lists it.
           opencode-av-desktop =
             (inputs.opencode-av.packages.${final.stdenv.hostPlatform.system}.opencode-desktop.override {
               desktopHashes =
@@ -141,10 +140,8 @@
                   (builtins.fromJSON (builtins.readFile "${inputs.opencode-av}/nix/hashes.json")).desktop
                   {
                     cargoGit = {
-                      "https://github.com/anomalyco/psychoscript#8e22e3f360341c831c7483b6fa3589da310fd180" =
-                        "sha256-uTNGxrulqKNyjryYfWK0Aqg3l8W+ufcFyt++iOaTYrM=";
-                      "https://github.com/anomalyco/rune#0762f0724dee1661040455f44d7d7178e71410d8" =
-                        "sha256-UKY2nQ8tlkdf3PdCDzo6cz+3F0NGNg/sxqmcXKb7ty0=";
+                      "https://github.com/anomalyco/rune#cf16c6a1109477a8efe848cc8884134ba3d01334" =
+                        "sha256-u1mDfwn7GY+5Y6fd5sExWX/+9x9VWvkZ5svAP5J2kqI=";
                     };
                   };
             }).overrideAttrs

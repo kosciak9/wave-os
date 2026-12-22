@@ -14,14 +14,14 @@
 # Vulkan backend for zilean's GPU.
 stdenv.mkDerivation (finalAttrs: {
   pname = "crispasr";
-  version = "0.8.60";
+  version = "0.8.61";
 
   src = fetchFromGitHub {
     owner = "CrispStrobe";
     repo = "CrispASR";
     tag = "v${finalAttrs.version}";
     fetchSubmodules = true;
-    hash = "sha256-vuOuWQLsDSJkKPYHzWMAwAY0eVtOn9LJ/U2TPTDpD4E=";
+    hash = "sha256-s6FHP65yk2HnIyD+nQzxQCrdulC5r8TN96yE7sHckSw=";
   };
 
   nativeBuildInputs = [
