@@ -231,7 +231,7 @@
                      if (settings.codemode.enabled)
                          return { content: value };
                      return {
-@@ -315,8 +453,12 @@
+@@ -320,8 +458,12 @@
                  });
              }
              await ctx.shell.hook("create.before", (event) => {

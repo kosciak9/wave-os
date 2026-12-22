@@ -42,13 +42,13 @@ let
   py = python.pkgs;
   package = py.buildPythonApplication rec {
     pname = "mcp-email-server";
-    version = "1.20.3";
+    version = "1.21.1";
     pyproject = true;
 
     src = fetchPypi {
       pname = "mcp_email_server";
       inherit version;
-      hash = "sha256-5yg+m1NOvb9VpGEPGzXbZ2zeEKhk2C7UdXcL4Y95MNg=";
+      hash = "sha256-APcSPN6Z3s74PHfwBDFobu3o5fxAybWINxUu+YrxJ5k=";
     };
 
     build-system = [ py.hatchling ];

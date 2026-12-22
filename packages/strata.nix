@@ -31,11 +31,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "strata";
-  version = "1.4.0";
+  version = "1.5.0";
 
   src = fetchurl {
     url = "https://github.com/lgse/strata/releases/download/v${finalAttrs.version}/strata-${finalAttrs.version}-x86_64-unknown-linux-gnu.tar.gz";
-    hash = "sha256-OQrKYsm3iwLgoATaQUMVTIAvfAYipHeQBMYP2WnNLqI=";
+    hash = "sha256-JdDVhPIN53dhaHD29qa0vA00f7UWGgmsnLO4K2/a6BM=";
   };
 
   nativeBuildInputs = [
@@ -99,6 +99,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       manager = "Nix"
       channel = "stable"
     ''} "$out/share/strata/install-source.toml"
+    # Strata loads its bundled plugins from ../share/strata/plugins beside the binary.
+    cp -R plugins "$out/share/strata/"
 
     installShellCompletion --zsh ${writeText "_strata" ''
       #compdef strata

@@ -11,8 +11,8 @@
 let
   cfg = config.programs.agents.opencode;
   ccSafetyNet = pkgs.fetchzip {
-    url = "https://registry.npmjs.org/cc-safety-net/-/cc-safety-net-2.10.0.tgz";
-    hash = "sha256-4SN+Dlg5zDEGZyIn/NGohLQvQNkUcrkHv+VTiYLb+xQ=";
+    url = "https://registry.npmjs.org/cc-safety-net/-/cc-safety-net-2.10.3.tgz";
+    hash = "sha256-w4Qofb7K0U/YQ/4Pl3Hp6lfdYWSVvUM577A73GkK6iM=";
   };
   # Copy the entrypoint instead of linking it: after module realpath resolution its
   # own directory still contains the dependency.
@@ -63,10 +63,10 @@ let
   # a different key on /receipt/<key>; the form's labels are "Expires in", "Passphrase" and
   # "Create a secret link", and the created link sits in a box beside a copy button.
   blindfold = pkgs.applyPatches {
-    name = "opencode-blindfold-0.5.1-ots-link";
+    name = "opencode-blindfold-0.5.2-ots-link";
     src = pkgs.fetchzip {
-      url = "https://registry.npmjs.org/opencode-blindfold/-/opencode-blindfold-0.5.1.tgz";
-      hash = "sha256-1mwW7p3Y4ddyQUDRSDsTH492Q/CX745Rtb5cXU8eZxY=";
+      url = "https://registry.npmjs.org/opencode-blindfold/-/opencode-blindfold-0.5.2.tgz";
+      hash = "sha256-ZdGDc0BbY9gwQcP38VXLMyxjFpGP9WiX7GXOLTjh9FY=";
     };
     patches = [ ./blindfold/ots-link.patch ];
   };

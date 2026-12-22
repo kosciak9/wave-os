@@ -18,11 +18,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "cua-driver";
-  version = "0.76.7";
+  version = "0.84.0";
 
   src = fetchurl {
     url = "https://github.com/trycua/cua/releases/download/cua-driver-rs-v${finalAttrs.version}/cua-driver-rs-${finalAttrs.version}-linux-x86_64-binary.tar.gz";
-    hash = "sha256-ampKQiezao4+aPHKe6o/7Dg1NiLsDYuGlPv3Sp75Ivg=";
+    hash = "sha256-v/SW2qOIQKB35aCO5+nmZJg4OG317J7xf3MrcReLU3Y=";
   };
   sourceRoot = ".";
 
@@ -79,7 +79,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         'mcp-config:Print client connection guidance'
         'manifest:Print the CLI surface as JSON'
         'recording:Start, stop or render recordings'
-        'history:Manage encrypted local history'
+        'live:Run the live MCP server for one process'
         'permissions:Inspect permissions'
         'config:Manage configuration'
         'telemetry:Inspect or change telemetry'
@@ -101,6 +101,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         '--permission-mode[Authorization mode]:mode:(standard bounded unrestricted)' \
         '--capability-manifest[Capability manifest]:file:_files' \
         '--no-overlay[Disable the agent cursor overlay]' \
+        '--pid[Process the live MCP server is locked to]:pid:_pids' \
+        '--foreground[Let live mode change focus and move the pointer]' \
+        '--legacy-mcp[Serve the full legacy MCP tool surface]' \
         '--json[Print JSON]' \
         '1:command:->command' \
         '*:argument:_files'
