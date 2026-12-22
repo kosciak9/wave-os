@@ -154,6 +154,11 @@ in
         source = ./plugins/idle-compaction.ts;
         force = true;
       };
+      # Shortens Tela's MCP instructions, which every session would otherwise carry in full.
+      "opencode/plugins/mcp-instructions.ts" = {
+        source = ./plugins/mcp-instructions.ts;
+        force = true;
+      };
       # Wakes a thread when the provider limit that stopped it has lifted.
       "opencode/plugins/limit-wake.ts" = {
         source = ./plugins/limit-wake.ts;
