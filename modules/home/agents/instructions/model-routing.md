@@ -12,15 +12,12 @@
     effort for substantial implementation and technical investigation. Split
     large tasks into focused Ember delegates rather than moving them to a
     stronger model.
-  - **Kimi K3.1 Pro** on OpenCode Go, low effort: only when the owner asks for
-    it, and on high effort as the `sol-loop` reviewer when Astra is unavailable
-    and Opus wrote the change or is unavailable too.
   - **Grok 4.7** on xAI: an alternative to Ember only when xAI's rarely
     available credits are already usable. Do not probe, wait or retry just to
     use xAI.
-  - **Opus 5.5** on Claude Agent, high effort: main sessions and work that needs
-    to stay in their context; difficult architecture, high-risk or subtle
-    judgment, frontend visual/design critique, and fallback review when Astra is
+  - **Opus** on Claude Agent, high effort: main sessions and work that needs to
+    stay in their context; difficult architecture, high-risk or subtle judgment,
+    frontend visual/design critique, and fallback review when Astra is
     unavailable, of changes Opus did not write. Do not use Opus for routine
     delegation that Ember can do.
   - **GPT-6.3 Astra** on Codex, high effort: hunting for problems in code review
@@ -31,11 +28,10 @@
 
 - Look up a model's ID with the harness's model list instead of writing it from
   memory: several providers serve the same model. Take the entry on the
-  subscription named above: its provider for Claude Agent (`claude-agent/`),
-  Muse Code (`muse/`) and OpenCode Go (`opencode-go/`), and an `[xAI]` or
-  `[OpenAI]` name prefix for the others. Take the newest version, and never a
-  `-contributor` or `-free` variant. Pass the effort as the model's variant
-  (`<id>#high`).
+  subscription named above: its provider for Claude Agent (`claude-agent/`) and
+  Muse Code (`muse/`), and an `[xAI]` or `[OpenAI]` name prefix for the others.
+  Take the newest version, and never a `-contributor` or `-free` variant. Pass
+  the effort as the model's variant (`<id>#high`).
 
 - Muse Code rejects a call without tools (`llm()`, a plugin's `generate.text`)
   with "unknown tool `mcp__opencode__*`": run those on Haiku through Claude

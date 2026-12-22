@@ -67,9 +67,9 @@ Pick the reviewer once, in this order, unless the user named a model; the
 skill's name in 'sol loop' or 'niech Sol to sprawdzi' is not a model choice:
 
 1. GPT-6.3 Astra on high effort, the owner's choice.
-2. Opus 5.5 on high effort, unless Opus wrote the change.
-3. Kimi K3.1 Pro on OpenCode Go on high effort.
-4. Muse Wonder Full through Muse Code (the `muse/` provider) on high effort.
+2. Opus on high effort, unless Opus wrote the change.
+3. Muse Ember through Muse Code (the `muse/` provider) on high effort, unless
+   Ember wrote the change.
 
 Take each model's ID from the harness's model list, on the provider the routing
 rules name.

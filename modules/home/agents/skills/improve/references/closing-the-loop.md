@@ -27,8 +27,8 @@ lead who doesn't push commits to your branch.
 ### Dispatch
 
 Spawn **one** `general-purpose` subagent with `isolation: "worktree"`. Executor
-model: default `sonnet`; use what the user named if they named one
-(`execute 003 haiku`).
+model: default Muse Ember through Muse Code on high effort; use what the user
+named if they named one (`execute 003 haiku`).
 
 The subagent prompt must contain:
 
