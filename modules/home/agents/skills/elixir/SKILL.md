@@ -68,6 +68,13 @@ Loading this skill loads only this entrypoint. Confirm frameworks from Mix
 dependencies and the actual modules. Read only the applicable framework
 entrypoint, then its task-specific detail; do not preload the entire index.
 
+Libraries often ship rules for their installed version in
+`deps/<package>/usage-rules.md` and `deps/<package>/usage-rules/<topic>.md`
+(Ash, AshPostgres and Phoenix do). Before you write or change code against such
+a library, list them and read the ones for the topic at hand, for example
+`deps/ash/usage-rules/actions.md` or `deps/phoenix/usage-rules/liveview.md`.
+They are authoritative on that library's API; project rules still come first.
+
 - Resource/action modeling and authorization: [Ash](references/ash.md).
 - Web boundaries, LiveView, HEEx, UI and interaction validation:
   [Phoenix](references/phoenix.md).
