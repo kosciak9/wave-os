@@ -97,9 +97,9 @@ let
         };
       };
     };
-    # The same 300k point; Muse's own 1M window would compact at 891k.
+    # Compacts at 400k like Claude; Muse's own 1M window would compact at 891k.
     muse.models = lib.genAttrs [ "muse-ember-1.1" "muse-wonder-1.0" "muse-wonder-full-1.0" ] (_: {
-      limit.input = 352941;
+      limit.input = 470588;
     });
   };
 in

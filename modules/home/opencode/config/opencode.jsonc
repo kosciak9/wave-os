@@ -12,8 +12,8 @@
   // Use the anonymous Parallel MCP instead of a separate search provider.
   "websearch": false,
   // Auto-compaction starts once 85% of a model's window is full. The window is
-  // the smaller of its input and context limits; the Nix modules give
-  // the main models an input limit of 352941, which compacts them at 300k.
+  // the smaller of its input and context limits; the Nix modules set
+  // it to 470588 for Claude and Muse, which compacts them at 400k.
   "compaction": { "buffer": "15%" },
   // Every session runs ⩀, so a subagent may start its own, up to this depth.
   // A repository's own `experimental` block replaces this one whole.

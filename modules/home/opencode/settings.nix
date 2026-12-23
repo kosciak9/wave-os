@@ -43,10 +43,11 @@ let
       (_: {
         disabled = true;
       })
-    # Compacts at 300k with the 15% buffer in opencode.jsonc: long contexts cost more on every step and
-    # answer worse. Without it the fork's 432k cap on Claude's 1M window puts compaction at 367k.
+    # Compacts at 400k with the 15% buffer in opencode.jsonc: long contexts cost more on every step and
+    # answer worse. It must be the context limit, which the fork caps at 432k (compaction at 367k); an
+    # input limit would leave that cap in place.
     // lib.genAttrs [ "haiku" "sonnet" "opus" "claude-fable-5-2" ] (_: {
-      limit.input = 352941;
+      limit.context = 470588;
     });
   # Asks the user for a secret in a desktop dialog that hides it, keeps it in the server's memory
   # and redacts it from everything sent to the model. Opencode itself provides @opencode/plugin.
