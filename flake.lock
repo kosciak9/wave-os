@@ -365,10 +365,10 @@
         ]
       },
       "locked": {
-        "lastModified": 1797891042,
-        "narHash": "sha256-Uu5NXopWFveHa7cfEIy7JM83wfx2vBpVm460D4tLi+E=",
+        "lastModified": 1798037105,
+        "narHash": "sha256-syyoO+fziHMvv4mqUgvR2s62A2KlBo9CFIzymKmZtLs=",
         "ref": "ocfork/workspace-api",
-        "rev": "5f8c29648583d2424df8627853b5c7ba3ace667b",
+        "rev": "2beb276530d513a8def2e7f7c6fecb8014ee8ec1",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/Alergeek-Ventures/opencode"
