@@ -151,6 +151,11 @@
                 env = old.env // {
                   OPENCODE_RUNE_SERVICE_FILE = "service.json";
                 };
+                # The app embeds only English and reads other languages from files that the fork's Nix
+                # package does not install. Polish is the only one wanted here.
+                postInstall = old.postInstall + ''
+                  install -Dm644 -t "$out/share/opencode-desktop/i18n" target/*/release/i18n/pl.{txt,spans}
+                '';
               });
           opencode-rescue = final.callPackage ./packages/opencode-rescue.nix { };
           kanagawa-gtk-theme = final.callPackage ./packages/kanagawa-gtk-theme.nix { };
