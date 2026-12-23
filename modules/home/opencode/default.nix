@@ -88,14 +88,19 @@ let
       package = "@opencode/ai/providers/openai/responses";
       # Filled at launch from the gateway; see packages/agent-gateway.nix.
       models = {
-        # Sol's delegation briefs degrade with longer context.
+        # Sol's delegation briefs degrade with longer context; with the 15% buffer in opencode.jsonc
+        # this input limit compacts it at 300k.
         "gpt-6.2-sol".limit = {
           context = 500000;
-          input = 500000;
+          input = 352941;
           output = 128000;
         };
       };
     };
+    # The same 300k point; Muse's own 1M window would compact at 891k.
+    muse.models = lib.genAttrs [ "muse-ember-1.1" "muse-wonder-1.0" "muse-wonder-full-1.0" ] (_: {
+      limit.input = 352941;
+    });
   };
 in
 

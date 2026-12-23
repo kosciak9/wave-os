@@ -43,9 +43,10 @@ let
       (_: {
         disabled = true;
       })
-    # Claude reports a 1M window, which would put auto compaction at 800k; this input limit puts it at 400k.
+    # Compacts at 300k with the 15% buffer in opencode.jsonc: long contexts cost more on every step and
+    # answer worse. Without it the fork's 432k cap on Claude's 1M window puts compaction at 367k.
     // lib.genAttrs [ "haiku" "sonnet" "opus" "claude-fable-5-2" ] (_: {
-      limit.input = 600000;
+      limit.input = 352941;
     });
   # Asks the user for a secret in a desktop dialog that hides it, keeps it in the server's memory
   # and redacts it from everything sent to the model. Opencode itself provides @opencode/plugin.
