@@ -20,6 +20,9 @@
     frontend visual/design critique, and fallback review when Astra is
     unavailable, of changes Opus did not write. Do not use Opus for routine
     delegation that Ember can do.
+  - **Sonnet** on Claude Agent, high effort: only the last fallback reviewer in
+    `sol-loop`, for example of a change Opus wrote while Astra and Ember are at
+    their limits.
   - **GPT-6.3 Astra** on Codex, high effort: hunting for problems in code review
     only, following `sol-loop`. It finds candidates but cannot judge them:
     decide each finding's truth and priority yourself, and ignore its severities
