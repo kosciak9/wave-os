@@ -70,6 +70,7 @@ skill's name in 'sol loop' or 'niech Sol to sprawdzi' is not a model choice:
 2. Opus on high effort, unless Opus wrote the change.
 3. Muse Ember through Muse Code (the `muse/` provider) on high effort, unless
    Ember wrote the change.
+4. Sonnet on high effort, unless Sonnet wrote the change.
 
 Take each model's ID from the harness's model list, on the provider the routing
 rules name.
@@ -86,8 +87,8 @@ Elsewhere, use a native subagent running the first of these models the harness
 offers, and keep its ID.
 
 When the reviewer does not run (a refusal, a usage limit, a `429`), continue
-with the next model in the order, and say so in the ledger. If none of them
-runs, report the blocker.
+with the next model in the order without asking the user or waiting for a limit
+to reset, and say so in the ledger. If none of them runs, report the blocker.
 
 Do not edit the scoped files while the review runs, and do not start a second
 reviewer. A timeout, error, or silence ends nothing; cancel, confirm it stopped,
