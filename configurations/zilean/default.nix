@@ -9,6 +9,7 @@
   imports = [
     ./hardware.nix
     ./alfred.nix
+    ./av-backup.nix
     ../../modules/wave/nixos.nix
     ../../modules/sops.nix
     ../../modules/caddy/opencode.nix

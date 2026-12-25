@@ -1,0 +1,50 @@
+#!/bin/sh
+# Keeps this machine's copy of the encrypted backups (README, "Encrypted backups").
+#
+#   av-backup-pull CONFIG DIRECTORY DAYS SOURCE...
+#
+# For each SOURCE, copies the newest DAYS dates it has in the transfer bucket and removes its
+# older ones here. DAYS counts the dates that source has, not the calendar, so a source that
+# stops sending loses nothing. A file that is already here is never replaced: --immutable makes
+# a changed one an error. DIRECTORY/last-success is touched only when every copy worked and
+# every SOURCE sent a complete set today (in the last 20 hours: the uploads end an hour before the
+# copies). Otherwise DIRECTORY/last-failure is. The daily deploy run reads both.
+set -eu
+umask 077
+
+config=$1 directory=$2 days=$3
+shift 3
+failed=0
+trap '[ "$?" = 0 ] || touch "$directory/last-failure"' EXIT
+
+# From lines <date>/<source>, the dates of source $1, newest first. A date in the future could
+# push real ones out.
+dates_of() {
+  awk -F/ -v source="$1" -v today="$(date -u +%Y-%m-%d)" \
+    'NF == 2 && $2 == source && $1 <= today &&
+     $1 ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ { print $1 }' | sort -r
+}
+
+remote=$(rclone --config "$config" lsf --recursive --max-depth 2 --dirs-only --dir-slash=false backup:)
+for source in "$@"; do
+  for date in $(printf '%s\n' "$remote" | dates_of "$source" | head -n "$days"); do
+    if ! rclone --config "$config" copy --immutable "backup:$date/$source" "$directory/$date/$source"; then
+      failed=1
+    fi
+  done
+  for date in $(cd "$directory" && find . -mindepth 2 -maxdepth 2 -type d | sed 's,^\./,,' |
+    dates_of "$source" | tail -n "+$((days + 1))"); do
+    rm -rf "${directory:?}/$date/$source"
+    rmdir "$directory/$date" 2>/dev/null || true
+    echo "removed $date/$source"
+  done
+  if ! find "$directory"/*/"$source"/complete -mmin -1200 2>/dev/null | grep -q .; then
+    echo "no complete backup of $source from the last 20 hours" >&2
+    failed=1
+  fi
+done
+
+if [ "$failed" = 0 ]; then
+  touch "$directory/last-success"
+fi
+exit "$failed"
