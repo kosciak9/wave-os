@@ -16,7 +16,7 @@ runs:
         authToken: ${{ inputs.cachix-auth-token }}
         # Only the runtime closure is pushed; build-only inputs would fill the cache.
         skipPush: true
-        installCommand: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#cachix
+        installCommand: nix profile add github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#cachix
     - name: Build ahri
       shell: bash
       run: nix build --out-link ahri --print-build-logs .#nixosConfigurations.ahri.config.system.build.toplevel

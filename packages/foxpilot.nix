@@ -2,7 +2,6 @@
   applyPatches,
   buildNpmPackage,
   fetchFromGitHub,
-  fetchpatch,
   jq,
   lib,
   makeWrapper,
@@ -11,7 +10,7 @@
 }:
 
 let
-  version = "1.0.39";
+  version = "1.0.41";
   # Zen installs a policy's file:// add-on only when its version is higher than the installed
   # one, so raise the last part whenever the patches change. Going back a generation keeps the
   # newer add-on.
@@ -27,20 +26,15 @@ buildNpmPackage (finalAttrs: {
       owner = "balakumardev";
       repo = "foxpilot";
       tag = "v${version}";
-      hash = "sha256-2a61b9k4abU6LXS88ox062p7TTEhj+cq5KrBtvG4vUQ=";
+      hash = "sha256-TMil2yb1qKiJb7RbpDuKdYXEN9p2q4Fh3U4c37Tk56s=";
     };
     patches = [
-      # open-browser-tab opens a tab in a given Firefox container (cookie store).
-      (fetchpatch {
-        url = "https://github.com/balakumardev/foxpilot/pull/7/commits/5b55cc2ad6be742741888b2e5b01ed8a332ab77c.patch";
-        hash = "sha256-YOlPV9MTlBTHJ1jX4ZQKUibyWn6ID5R2+hY1dVTZxcE=";
-      })
       # A call that names no container gets FOXPILOT_COOKIE_STORE_ID.
       ./foxpilot-default-container-env.patch
     ];
   };
   sourceRoot = "${finalAttrs.src.name}/mcp-server";
-  npmDepsHash = "sha256-dgz7xiAAV4zPzcczSpJ5mzJ34YRDJUcXDBtHlxoIOdQ=";
+  npmDepsHash = "sha256-s7RSfhKWrn0Z1vqj7CQMpQnBNBYkBRFKg6nVGQ2ovUo=";
 
   nativeBuildInputs = [
     jq

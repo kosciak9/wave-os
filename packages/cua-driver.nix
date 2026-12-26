@@ -18,11 +18,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "cua-driver";
-  version = "0.84.0";
+  version = "0.86.0";
 
   src = fetchurl {
     url = "https://github.com/trycua/cua/releases/download/cua-driver-rs-v${finalAttrs.version}/cua-driver-rs-${finalAttrs.version}-linux-x86_64-binary.tar.gz";
-    hash = "sha256-v/SW2qOIQKB35aCO5+nmZJg4OG317J7xf3MrcReLU3Y=";
+    hash = "sha256-B7Sek8GwX59NYPUO0l4B8Kjvk+z/tl8lWXAHXDJ3r/8=";
   };
   sourceRoot = ".";
 
@@ -102,7 +102,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         '--capability-manifest[Capability manifest]:file:_files' \
         '--no-overlay[Disable the agent cursor overlay]' \
         '--pid[Process the live MCP server is locked to]:pid:_pids' \
-        '--foreground[Let live mode change focus and move the pointer]' \
+        '--allow-foreground[Let live mode focus apps and activate the browser, with background input]' \
+        '--foreground[Use the real pointer in live mode and leave focus with the target]' \
+        '--image-format[Default live screenshot format]:format:(png jpeg)' \
+        '--image-quality[Default live JPEG quality]:quality (1-95):' \
         '--legacy-mcp[Serve the full legacy MCP tool surface]' \
         '--json[Print JSON]' \
         '1:command:->command' \

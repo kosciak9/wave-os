@@ -13,6 +13,8 @@ let
       extras = [ "postgres" ];
     }).overridePythonAttrs
       (old: {
+        # nixpkgs looks the metadata up by pname, and the project is named sqlit-tui.
+        pname = "sqlit-tui";
         # Structured attrs export only `env`, so upstream's plain SETUPTOOLS_SCM_PRETEND_VERSION
         # never reaches hatch-vcs; `env` cannot repeat that name, so export it here.
         preBuild = (old.preBuild or "") + ''

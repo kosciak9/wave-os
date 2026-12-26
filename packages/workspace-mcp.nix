@@ -4,6 +4,7 @@
   fetchFromGitHub,
   writableTmpDirAsHomeHook,
   installShellFiles,
+  llvmPackages_21,
 }:
 let
   # workspace-mcp 2.x needs FastMCP 4, which nixpkgs does not have yet;
@@ -11,8 +12,27 @@ let
   python = python313.override {
     self = python;
     packageOverrides = final: prev: {
+      # MuPDF 1.28's binding generator, which PyMuPDF needs, finds no struct members with libclang 22
+      # and newer: they resolve a type to its forward declaration. nixpkgs' recipe fits only those,
+      # whose sources have a pyproject.toml.
+      clang = (prev.clang.override { llvmPackages = llvmPackages_21; }).overridePythonAttrs {
+        postPatch = ''
+          cat > pyproject.toml <<'EOF'
+          [build-system]
+          requires = ["hatchling"]
+          build-backend = "hatchling.build"
+          [project]
+          name = "clang"
+          version = "${llvmPackages_21.libclang.version}"
+          [tool.hatch.build.targets.wheel]
+          packages = ["clang"]
+          EOF
+          echo 'Config.set_library_path("${lib.getLib llvmPackages_21.libclang}/lib")' >> clang/cindex.py
+        '';
+      };
+
       google-api-python-client = prev.google-api-python-client.overridePythonAttrs rec {
-        version = "2.201.0";
+        version = "2.204.1";
         src = fetchFromGitHub {
           owner = "googleapis";
           repo = "google-api-python-client";
@@ -20,7 +40,7 @@ let
           # The generated docs contain names differing only in case, so the
           # unpacked tree would hash differently on case-insensitive Darwin.
           postFetch = "rm -r $out/docs";
-          hash = "sha256-ymzuPB8LnJcQ9uTrv/3v/QAzRlFTuc96ITh8UY4TONc=";
+          hash = "sha256-sAEOI/RmaroIn1he+gDtKJpQps+pUCKqdD6GAjiVbks=";
         };
       };
 
@@ -202,14 +222,14 @@ assert lib.versionAtLeast py.mcp.version "2.3.0";
 assert lib.versionAtLeast py.pyasn1.version "0.6.4";
 py.buildPythonApplication (finalAttrs: {
   pname = "workspace-mcp";
-  version = "2.10.2";
+  version = "2.11.0";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "taylorwilsdon";
     repo = "google_workspace_mcp";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-bH5cc5BbVX5kwbbC7WPLoLTYwRIeJcLVa19YZjclVHI=";
+    hash = "sha256-FZdpr1g9A1KHdYp+P0se59Uo90VKUIgraJsFvVhSt1E=";
   };
 
   build-system = with py; [

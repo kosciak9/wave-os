@@ -27,17 +27,17 @@ let
   };
   webvtt = py.buildPythonPackage {
     pname = "webvtt-py";
-    version = "0.9.0";
+    version = "1.0.0";
     pyproject = true;
-    # 0.9.0's sdist uses the PEP 625 underscore name.
+    # Since 0.9.0 the sdist uses the PEP 625 underscore name.
     src = fetchPypi {
       pname = "webvtt_py";
-      version = "0.9.0";
-      hash = "sha256-QdxSu0ijo80KAbK1ehxqh9CF5jYuS9DUW8QPskJyRj4=";
+      version = "1.0.0";
+      hash = "sha256-pM7ScbKmEo8x/zjUCk1UHfAj+pl30+v3QIpo6f0Krag=";
     };
     build-system = [ py.setuptools ];
     nativeBuildInputs = [ installShellFiles ];
-    # 0.9.0's test_properties imports hypothesis.
+    # test_properties imports hypothesis.
     nativeCheckInputs = [ py.hypothesis ];
     postInstall = ''
       cat > _webvtt <<'EOF'

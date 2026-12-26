@@ -9,8 +9,6 @@
   gcc-unwrapped,
   glib,
   pango,
-  cairo,
-  poppler,
   gdk-pixbuf,
   gsettings-desktop-schemas,
   librsvg,
@@ -31,11 +29,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "strata";
-  version = "1.5.0";
+  version = "1.5.1";
 
   src = fetchurl {
     url = "https://github.com/lgse/strata/releases/download/v${finalAttrs.version}/strata-${finalAttrs.version}-x86_64-unknown-linux-gnu.tar.gz";
-    hash = "sha256-JdDVhPIN53dhaHD29qa0vA00f7UWGgmsnLO4K2/a6BM=";
+    hash = "sha256-ePuldB68bDBPUYmGx/YBGze9Vwgf6NoDCJv9IcYzOwE=";
   };
 
   nativeBuildInputs = [
@@ -47,8 +45,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     gcc-unwrapped.lib
     glib
     pango
-    cairo
-    poppler
     gdk-pixbuf
     libxkbcommon
   ];
@@ -109,6 +105,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         '--version[Print the installed version]' \
         '--help[Show help]' \
         '--unlock-volume[Unlock an encrypted volume]:device:_files -W /dev' \
+        '(--check-integration)--check-plugin[Check a plugin directory]' \
+        '(--check-plugin)--check-integration[Check an integration directory]' \
+        '--load[Also load the checked plugin]' \
+        '--json[Print the check result as JSON]' \
         '*:directory:_files -/'
     ''}
     runHook postInstall

@@ -157,8 +157,8 @@ The fixes are explained in [rtl.md](rtl.md).
 - Tight Latin line height clipping dots and vowel marks → 1.6 to 1.8 for body,
   1.3 to 1.4 for headings
 - Latin punctuation in Arabic, like `,` and `?` → `،` and `؟`
-- Arabic hype and greetings, like `تجربة ثورية!` or `أهلاً بعودتك! 👋` → what
-  the product does, the page name as the title
+- Arabic hype and greetings, like `تجربة ثورية!` or `أهلاً بعودتك! 👋` → what the
+  product does, the page name as the title
 - Gradient text, glow or animation on Quranic or other quoted text → plain text
   in a reading face, exact from a verified source
 

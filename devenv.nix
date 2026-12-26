@@ -17,8 +17,7 @@ let
     '';
   };
 
-  beam = pkgs.beamMinimalPackages.overrideScope (_: prev: { elixir = prev.elixir_1_19; });
-
+  beam = pkgs.beamMinimalPackages;
 in
 {
   # Mix and Hex state stays in the devenv, using the Hex and rebar3 from nixpkgs

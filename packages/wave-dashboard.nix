@@ -24,7 +24,7 @@ beamMinimalPackages.mixRelease {
   mixFodDeps = beamMinimalPackages.fetchMixDeps {
     pname = "mix-deps-${pname}";
     inherit version src;
-    hash = "sha256-LbNDWQzQfLWgZVTFm7XrRQzAd+OVqwmlT8J36odxNag=";
+    hash = "sha256-r5nhXCU1Z7Mf3ATAoJsef5G7NZ14eN/7is+geIdFF+s=";
   };
 
   meta = {
