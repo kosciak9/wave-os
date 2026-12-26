@@ -10,6 +10,11 @@
 // in plugin storage so that an idle Location being unloaded does not drop them: setup re-arms
 // whatever is still there. Delivering a wake needs some loaded Location; opencode-keepalive
 // (../default.nix) keeps one.
+//
+// A limit can also lift before the reset the provider named, for example when the account's banked
+// reset is used. Any successful execution on the same provider is the sign of that, so it wakes the
+// threads that wait there. A thread whose reset is beyond maxWaitHours gets no timer and waits only
+// for this sign.
 import { Plugin } from "@opencode/plugin"
 
 // A known reset that is already near or past is never scheduled closer than two minutes from now,
@@ -23,6 +28,11 @@ const BACKOFF_MAX_MS = 4 * 60 * 60_000
 // A failure that names no reset time may never fix itself (a billing error, for example), so the
 // backoff stops after this many consecutive failures instead of waking the thread forever.
 const GIVE_UP_AFTER = 5
+// A turn that was already running when the limit hit, or another model or account of the provider, can
+// succeed while the limit still holds. So a thread waits this long after it stopped before another
+// thread's success wakes it, and twice as long after every such wake that hits the limit again, up to
+// BACKOFF_MAX_MS.
+const EARLY_START_MS = 10 * 60_000
 // A wake found in storage after its due time is late because a Location was unloaded, so it fires
 // soon after load instead of being dropped.
 const PAST_DUE_DELAY_MS = 10_000
@@ -151,9 +161,12 @@ type FailedEvent = {
   readonly error: Failure
 }
 type Pending = {
-  readonly due: number
+  /** When the timer wakes the thread. Absent when its reset is beyond maxWaitHours. */
+  readonly due?: number
   readonly model: string
   readonly resetAt?: number
+  /** Lets a success on `provider` wake the thread before `due`, but not before `from`. */
+  readonly early?: { readonly provider: string; readonly from: number }
 }
 
 const backoffKey = (root: string) => `limit-wake:backoff:${root}`
@@ -198,23 +211,42 @@ async function rootOf(ctx: Ctx, sessionID: string) {
 function storedPending(value: unknown): Pending | undefined {
   if (value === null || typeof value !== "object") return undefined
   const record = value as Record<string, unknown>
-  if (typeof record.due !== "number" || !Number.isFinite(record.due) || typeof record.model !== "string") return undefined
+  if (typeof record.model !== "string") return undefined
+  const due = typeof record.due === "number" && Number.isFinite(record.due) ? record.due : undefined
+  const saved = record.early as { provider?: unknown; from?: unknown } | null | undefined
+  const early =
+    typeof saved?.provider === "string" && typeof saved.from === "number" && Number.isFinite(saved.from)
+      ? { provider: saved.provider, from: saved.from }
+      : undefined
+  // Without either, nothing would ever wake the thread.
+  if (due === undefined && early === undefined) return undefined
   return {
-    due: record.due,
     model: record.model,
+    ...(due === undefined ? {} : { due }),
     ...(typeof record.resetAt === "number" && Number.isFinite(record.resetAt) ? { resetAt: record.resetAt } : {}),
+    ...(early === undefined ? {} : { early }),
   }
+}
+
+function count(value: unknown) {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : 0
+}
+
+function liftedFor(pending: Pending | undefined, provider: string) {
+  return pending?.early !== undefined && pending.early.provider === provider && Date.now() >= pending.early.from
 }
 
 // A deleted thread can never be prompted, so its wake is dropped instead of retried on every load.
 const isMissingSession = (error: unknown) =>
   ["Session.NotFoundError", "SessionNotFoundError"].includes((error as { _tag?: unknown } | null)?._tag as string)
 
-function promptFor(model: string, resetAt: number | undefined) {
+function promptFor(model: string, resetAt: number | undefined, lifted: boolean) {
   const when =
     resetAt === undefined
       ? "The provider gave no reset time, so this is a timed retry."
-      : `The provider said the limit resets at ${new Date(resetAt).toISOString()}.`
+      : `The provider said the limit resets at ${new Date(resetAt).toISOString()}${
+          lifted ? ", but another turn on the same provider has just succeeded, so it seems to have lifted already" : ""
+        }.`
   return [
     `An automatic wake-up resumed this thread because its previous turn stopped at a ${model} usage or quota limit. ${when}`,
     "Look at what is still unfinished in this session and continue it from where it stopped.",
@@ -234,7 +266,8 @@ export default Plugin.define({
     // Timers are process-wide; this Location joins the set that may deliver a wake.
     waker.contexts.add(ctx)
 
-    async function fire(root: string) {
+    /** Wakes the thread. `lifted` names the provider whose success is the reason; without it, the timer is. */
+    async function fire(root: string, lifted?: string) {
       // Everything runs under the thread's lock so a success that cancels the wake while the timer
       // is firing wins over the prompt.
       await exclusive(root, async () => {
@@ -247,6 +280,8 @@ export default Plugin.define({
         }
         // Re-read inside the lock: the entry may have been cancelled since this timer was armed.
         const pending = storedPending(await host.storage.get(pendingKey(root)))
+        // Every loaded Location sees the success, and only the first of them finds the thread still waiting.
+        if (lifted !== undefined && !liftedFor(pending, lifted)) return
         if (pending === undefined) {
           console.log(`limit-wake: the wake for ${root} is gone; not prompting it`)
           return
@@ -270,28 +305,58 @@ export default Plugin.define({
           return
         }
         try {
-          await host.session.prompt({ sessionID: root, text: promptFor(pending.model, pending.resetAt) })
+          await host.session.prompt({ sessionID: root, text: promptFor(pending.model, pending.resetAt, lifted !== undefined) })
         } catch (error) {
           // Keep the stored wake: a later load can try again instead of losing the thread.
           console.error(`limit-wake: could not wake ${root}; keeping its wake:`, error)
           return
         }
+        if (lifted !== undefined) {
+          disarm(root)
+          const saved = (await host.storage.get(backoffKey(root))) as { early?: unknown } | undefined
+          await host.storage.set(backoffKey(root), { level: 0, failures: 0, early: count(saved?.early) + 1 })
+        }
         // Remove only after the prompt was admitted, so the prompted turn may store its own wake.
         await host.storage.remove(pendingKey(root)).catch((error) => {
           console.error(`limit-wake: could not clear the wake for ${root}:`, error)
         })
-        console.log(`limit-wake: woke ${root} with a prompt for ${pending.model}`)
+        console.log(
+          `limit-wake: woke ${root} with a prompt for ${pending.model}` +
+            (lifted === undefined ? "" : ` because a turn on ${lifted} succeeded`),
+        )
       })
     }
 
-    function arm(root: string, pending: Pending) {
+    async function wakeLifted(provider: string) {
+      let after: string | undefined
+      do {
+        const page = await ctx.storage.scan({ prefix: PENDING_PREFIX, after })
+        for (const entry of page.entries) {
+          if (!liftedFor(storedPending(entry.value), provider)) continue
+          const root = entry.key.slice(PENDING_PREFIX.length)
+          await fire(root, provider).catch((error) => {
+            console.error(`limit-wake: could not deliver the early wake for ${root}:`, error)
+          })
+        }
+        after = page.next
+      } while (after !== undefined)
+    }
+
+    function disarm(root: string) {
+      const current = waker.wakes.get(root)
+      if (current === undefined) return false
+      clearTimeout(current.timer)
+      waker.wakes.delete(root)
+      return true
+    }
+
+    function arm(root: string, due: number) {
       const current = waker.wakes.get(root)
       if (current) {
-        if (current.due <= pending.due) return false
-        clearTimeout(current.timer)
-        waker.wakes.delete(root)
+        if (current.due <= due) return false
+        disarm(root)
       }
-      const delay = pending.due > Date.now() ? pending.due - Date.now() : PAST_DUE_DELAY_MS
+      const delay = due > Date.now() ? due - Date.now() : PAST_DUE_DELAY_MS
       const timer = setTimeout(() => {
         waker.wakes.delete(root)
         void fire(root).catch((error) => {
@@ -300,23 +365,29 @@ export default Plugin.define({
       }, delay)
       // A wake two hours out must not keep a one-shot `opencode run` process alive.
       ;(timer as unknown as { unref?: () => void }).unref?.()
-      waker.wakes.set(root, { timer, due: pending.due })
+      waker.wakes.set(root, { timer, due })
       return true
     }
 
+    // Someone already set the thread going again, so another thread's success must not prompt it as well.
+    // When this execution hits the limit too, `schedule` stores a new wait.
+    async function started(root: string) {
+      const pending = storedPending(await ctx.storage.get(pendingKey(root)))
+      if (pending?.early === undefined) return
+      if (pending.due === undefined) return void (await ctx.storage.remove(pendingKey(root)))
+      const { early: _, ...timed } = pending
+      await ctx.storage.set(pendingKey(root), timed)
+    }
+
     async function cancel(root: string, why: string) {
-      const current = waker.wakes.get(root)
-      if (current) {
-        clearTimeout(current.timer)
-        waker.wakes.delete(root)
-      }
+      const armed = disarm(root)
       await ctx.storage.remove(pendingKey(root)).catch((error) => {
         console.error(`limit-wake: could not clear the wake for ${root}:`, error)
       })
       await ctx.storage.remove(backoffKey(root)).catch((error) => {
         console.error(`limit-wake: could not clear the backoff for ${root}:`, error)
       })
-      if (current) console.log(`limit-wake: cancelled the wake for ${root} because it ${why}`)
+      if (armed) console.log(`limit-wake: cancelled the wake for ${root} because it ${why}`)
     }
 
     async function rearm() {
@@ -342,7 +413,7 @@ export default Plugin.define({
               })
               return
             }
-            if (arm(root, pending)) {
+            if (pending.due !== undefined && arm(root, pending.due)) {
               console.log(`limit-wake: re-armed the wake for ${root} at ${new Date(pending.due).toISOString()}`)
             }
           })
@@ -356,10 +427,13 @@ export default Plugin.define({
 
       let root: string
       let model: string
+      let provider: string | undefined
       try {
         const session = await rootOf(ctx, event.sessionID)
         root = session.id
         model = session.model?.id ?? "provider"
+        // A subagent's limit leaves its thread running, so only the thread's own limit waits for an early lift.
+        provider = root === event.sessionID ? session.model?.providerID : undefined
       } catch (error) {
         console.error(`limit-wake: could not resolve the thread of ${event.sessionID}:`, error)
         return
@@ -373,16 +447,14 @@ export default Plugin.define({
           event.error.retryAfterMs,
           now,
         )
+        const saved = (await ctx.storage.get(backoffKey(root))) as
+          | { level?: unknown; failures?: unknown; early?: unknown }
+          | undefined
         let wait: number
+        let early: Pending["early"]
         if (resetAt === undefined) {
-          const saved = (await ctx.storage.get(backoffKey(root))) as
-            | { level?: number; failures?: number }
-            | undefined
-          const level = typeof saved?.level === "number" && Number.isInteger(saved.level) && saved.level >= 0 ? saved.level : 0
-          const failures =
-            typeof saved?.failures === "number" && Number.isInteger(saved.failures) && saved.failures >= 0
-              ? saved.failures
-              : 0
+          const level = count(saved?.level)
+          const failures = count(saved?.failures)
           // A failure that names no time may need the user to fix it, so stop waking rather than
           // repeating the maximum backoff forever. The counter resets with the backoff level.
           if (failures >= GIVE_UP_AFTER) return
@@ -396,32 +468,48 @@ export default Plugin.define({
           wait = Math.min(BACKOFF_START_MS * 2 ** level, BACKOFF_MAX_MS)
           await ctx.storage.set(backoffKey(root), { level: Math.min(level + 1, 8), failures: failures + 1 })
         } else {
-          await ctx.storage.set(backoffKey(root), { level: 0, failures: 0 })
+          const attempts = count(saved?.early)
+          await ctx.storage.set(backoffKey(root), { level: 0, failures: 0, early: attempts })
+          if (provider !== undefined)
+            early = { provider, from: now + Math.min(EARLY_START_MS * 2 ** attempts, BACKOFF_MAX_MS) }
           // A reset the provider has already passed still gets a wake, and one that is nearly due
           // waits until the failed turn's own retry budget has surely run out.
           wait = Math.max(resetAt + MARGIN_MS, now + MIN_LEAD_MS) - now
         }
         const floored = resetAt !== undefined && resetAt + MARGIN_MS < now + MIN_LEAD_MS
 
-        if (wait > maxWaitMs) {
-          console.log(
-            `limit-wake: not waking ${root}: a ${event.error.type} on ${model} lasts ${(wait / 60 / 60_000).toFixed(1)} h, beyond maxWaitHours ${maxWaitHours}`,
-          )
+        // The thread may already wait for its own provider when its subagent hits another limit.
+        if (provider === undefined) early = storedPending(await ctx.storage.get(pendingKey(root)))?.early
+
+        const due = wait > maxWaitMs ? undefined : now + wait
+        const lasts = `a ${event.error.type} on ${model} lasts ${(wait / 60 / 60_000).toFixed(1)} h, beyond maxWaitHours ${maxWaitHours}`
+        if (due === undefined && early === undefined) {
+          console.log(`limit-wake: not waking ${root}: ${lasts}`)
           return
         }
 
-        const due = now + wait
-        const current = waker.wakes.get(root)
-        if (current && current.due <= due) {
+        const armed = waker.wakes.get(root)?.due
+        const kept = armed !== undefined && (due === undefined || armed <= due) ? armed : undefined
+        const pending = {
+          model,
+          ...(kept === undefined && due === undefined ? {} : { due: kept ?? due }),
+          ...(resetAt === undefined ? {} : { resetAt }),
+          ...(early === undefined ? {} : { early }),
+        } satisfies Pending
+        if (kept !== undefined) {
+          // `started` ended the wait for an early lift when this execution began, so it is stored again.
+          if (early !== undefined) await ctx.storage.set(pendingKey(root), pending)
           console.log(
-            `limit-wake: ${root} already has a wake at ${new Date(current.due).toISOString()}; keeping it over ${new Date(due).toISOString()}`,
+            `limit-wake: ${root} already has a wake at ${new Date(kept).toISOString()}; keeping it over ${due === undefined ? "none" : new Date(due).toISOString()}`,
           )
           return
         }
-
-        const pending: Pending = { due, model, ...(resetAt === undefined ? {} : { resetAt }) }
         await ctx.storage.set(pendingKey(root), pending)
-        arm(root, pending)
+        if (due === undefined) {
+          console.log(`limit-wake: ${root} waits only for the limit to lift early: ${lasts}`)
+          return
+        }
+        arm(root, due)
         console.log(
           `limit-wake: scheduled a wake for ${root} at ${new Date(due).toISOString()} for ${event.error.type} on ${model}` +
             (resetAt === undefined
@@ -441,7 +529,12 @@ export default Plugin.define({
       while (!controller.signal.aborted) {
         try {
           for await (const event of ctx.event.subscribe({
-            types: ["session.execution.failed", "session.execution.succeeded", "session.execution.interrupted"],
+            types: [
+              "session.execution.started",
+              "session.execution.failed",
+              "session.execution.succeeded",
+              "session.execution.interrupted",
+            ],
             signal: controller.signal,
           })) {
             if (event.type === "session.execution.failed") {
@@ -453,16 +546,24 @@ export default Plugin.define({
               })
               continue
             }
+            if (event.type === "session.execution.started") {
+              await exclusive(event.data.sessionID, () => started(event.data.sessionID)).catch((error) => {
+                console.error(`limit-wake: could not end the wait of ${event.data.sessionID}:`, error)
+              })
+              continue
+            }
             // A shutdown leaves the thread unfinished, so its stored wake stays for the next load.
             if (event.type === "session.execution.interrupted" && event.data.reason !== "user") continue
             try {
               const session = await ctx.session.get({ sessionID: event.data.sessionID })
               // Only the thread itself ending makes a wake pointless; a child finishing is not its end.
-              if (session.parentID !== undefined) continue
-              const why = event.type === "session.execution.interrupted" ? "was stopped by the user" : "finished successfully"
-              await exclusive(event.data.sessionID, () => cancel(event.data.sessionID, why))
+              if (session.parentID === undefined) {
+                const why = event.type === "session.execution.interrupted" ? "was stopped by the user" : "finished successfully"
+                await exclusive(event.data.sessionID, () => cancel(event.data.sessionID, why))
+              }
+              if (event.type === "session.execution.succeeded" && session.model) await wakeLifted(session.model.providerID)
             } catch (error) {
-              console.error(`limit-wake: could not cancel a wake after ${event.data.sessionID} ended:`, error)
+              console.error(`limit-wake: could not update the wakes after ${event.data.sessionID} ended:`, error)
             }
           }
         } catch (error) {
