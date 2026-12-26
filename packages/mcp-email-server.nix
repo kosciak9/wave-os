@@ -5,6 +5,8 @@
   fetchPypi,
   fetchFromGitHub,
   vmTools,
+  kmod,
+  zlib,
   installShellFiles,
 }:
 let
@@ -40,15 +42,22 @@ let
     };
   };
   py = python.pkgs;
+  # The VM's initrd copies kmod but not the zlib that kmod 34 links, so insmod fails there.
+  vm = vmTools.override {
+    kmod = kmod.overrideAttrs (old: {
+      buildInputs = lib.remove zlib old.buildInputs;
+      mesonFlags = old.mesonFlags ++ [ (lib.mesonEnable "zlib" false) ];
+    });
+  };
   package = py.buildPythonApplication rec {
     pname = "mcp-email-server";
-    version = "1.21.1";
+    version = "1.22.1";
     pyproject = true;
 
     src = fetchPypi {
       pname = "mcp_email_server";
       inherit version;
-      hash = "sha256-APcSPN6Z3s74PHfwBDFobu3o5fxAybWINxUu+YrxJ5k=";
+      hash = "sha256-EIJCeNDgXeM8KvJUC1lOdCGBpVFaXXVXBqkgLNPuGiY=";
     };
 
     build-system = [ py.hatchling ];
@@ -117,4 +126,4 @@ let
   };
 in
 # Its directory-security checks need a root-owned /, unlike the Linux build sandbox.
-if stdenv.hostPlatform.isLinux then vmTools.runInLinuxVM package else package
+if stdenv.hostPlatform.isLinux then vm.runInLinuxVM package else package

@@ -3,8 +3,9 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    nixpkgs-ahri.url = "github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
-    deploy-rs.url = "github:serokell/deploy-rs/0dda8bf218e333833cb7490fab343f86c5e26237";
+    nixpkgs-ahri.url = "github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d";
+    deploy-rs.url = "github:serokell/deploy-rs/0ce0cab976b2b9fad4ebbe21d366300830f4a67a";
+    # devenv 2.4.0's pinned Nix fork does not compile against libgit2 2, which newer nixpkgs gives it.
     devenv-nixpkgs.url = "github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
     # Keep the release-tested pin for Darwin's qtkeychain; Linux uses system packages in the home module.
     vicinae = {
@@ -39,7 +40,7 @@
     };
 
     claude-code = {
-      url = "github:sadjow/claude-code-nix/v2.1.355";
+      url = "github:sadjow/claude-code-nix/v2.1.358";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -49,7 +50,7 @@
     };
 
     spotifast = {
-      url = "github:crmne/spotifast/v0.18.0";
+      url = "github:crmne/spotifast/v0.19.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -140,8 +141,8 @@
                   (builtins.fromJSON (builtins.readFile "${inputs.opencode-av}/nix/hashes.json")).desktop
                   {
                     cargoGit = {
-                      "https://github.com/anomalyco/rune#cf16c6a1109477a8efe848cc8884134ba3d01334" =
-                        "sha256-u1mDfwn7GY+5Y6fd5sExWX/+9x9VWvkZ5svAP5J2kqI=";
+                      "https://github.com/anomalyco/rune#591bc516d500b169855c176a50eab40f38c11dec" =
+                        "sha256-uohehumJeJS1fUV3nCdQYwJjmxa/8ZgfVw/RaGyNfJ0=";
                     };
                   };
             }).overrideAttrs
@@ -152,9 +153,10 @@
                   OPENCODE_RUNE_SERVICE_FILE = "service.json";
                 };
                 # The app embeds only English and reads other languages from files that the fork's Nix
-                # package does not install. Polish is the only one wanted here.
+                # package does not install. Polish is the only one wanted here. Its build script means to
+                # write them to release/i18n, but Cargo's OUT_DIR is one level deeper than it expects.
                 postInstall = old.postInstall + ''
-                  install -Dm644 -t "$out/share/opencode-desktop/i18n" target/*/release/i18n/pl.{txt,spans}
+                  install -Dm644 -t "$out/share/opencode-desktop/i18n" target/*/release/build/i18n/pl.{txt,spans}
                 '';
               });
           opencode-rescue = final.callPackage ./packages/opencode-rescue.nix { };
@@ -221,12 +223,41 @@
         overlays = [
           inputs.deploy-rs.overlays.default
           packageOverlay
-          (_: prev: {
+          (final: prev: {
             # rdma-core does not cross-compile (CMake rejects the build Python), and no RDMA hardware exists here.
             libpcap = prev.libpcap.override { withRdma = false; };
             # GCC rejects opus's NEON intrinsics for this target's baseline FPU, which lacks NEON.
             opus = prev.opus.overrideAttrs (old: {
               cmakeFlags = old.cmakeFlags or [ ] ++ [ "-DOPUS_DISABLE_INTRINSICS=ON" ];
+            });
+            # GNU as rejects the PIC literal in LLVM 23's optimized divdf3.S (NixOS/nixpkgs#599492).
+            llvmPackages_23 =
+              if prev.stdenv.hostPlatform.isAarch32 then
+                prev.llvmPackages_23.overrideScope (
+                  _: llvmPrev: {
+                    compiler-rt-libc = llvmPrev.compiler-rt-libc.overrideAttrs (old: {
+                      cmakeFlags = old.cmakeFlags ++ [ "-DCOMPILER_RT_ARM_OPTIMIZED_FP=OFF" ];
+                    });
+                  }
+                )
+              else
+                prev.llvmPackages_23;
+            # Meson compiles leancrypto's hasher for the build machine. Drop with NixOS/nixpkgs#607043.
+            leancrypto = prev.leancrypto.overrideAttrs {
+              depsBuildBuild = prev.lib.optionals (prev.stdenv.buildPlatform != prev.stdenv.hostPlatform) [
+                final.buildPackages.stdenv.cc
+              ];
+            };
+            # gnulib's open() replacement, used when cross-compiling, calls close() undeclared. Drop with
+            # NixOS/nixpkgs#607261.
+            nano = prev.nano.overrideAttrs (old: {
+              patches = old.patches or [ ] ++ [
+                (final.fetchpatch {
+                  url = "https://github.com/coreutils/gnulib/commit/c73ea2687f88759a7f68f6f8a881b458b85520bd.patch";
+                  includes = [ "lib/open.c" ];
+                  hash = "sha256-Ncrg7cMrudB7D2OsGuKuQZ15PN3FgO6UVPU9CXHgqAY=";
+                })
+              ];
             });
           })
         ];

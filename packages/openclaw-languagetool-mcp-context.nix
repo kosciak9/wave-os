@@ -8,7 +8,7 @@
 let
   adapterRev = "616c822e4be208e23695ccdb1afff9f2bdbbb760";
   languageToolVersion = "6.6";
-  debianSnapshot = "20260914T000000Z";
+  debianSnapshot = "20261225T143819Z";
 in
 stdenvNoCC.mkDerivation {
   pname = "openclaw-languagetool-mcp-context";
@@ -36,7 +36,7 @@ stdenvNoCC.mkDerivation {
     cp -a ./. "$out/adapter/"
     install -Dm644 "$languageToolZip" "$out/languagetool/LanguageTool-${languageToolVersion}.zip"
     cat > "$out/Dockerfile" <<'EOF'
-    FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS build
+    FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS build
 
     ENV DEBIAN_FRONTEND=noninteractive
 
@@ -62,7 +62,7 @@ stdenvNoCC.mkDerivation {
       && unzip -q /tmp/LanguageTool-${languageToolVersion}.zip -d /opt/languagetool \
       && rm /tmp/LanguageTool-${languageToolVersion}.zip
 
-    FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
+    FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
     ENV DEBIAN_FRONTEND=noninteractive \
         LANG=C.UTF-8 \

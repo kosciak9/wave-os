@@ -1,13 +1,13 @@
 diff --git a/mcp-server/server.ts b/mcp-server/server.ts
-index c0abdc0..60e5149 100644
 --- a/mcp-server/server.ts
 +++ b/mcp-server/server.ts
-@@ -144,10 +144,11 @@ mcpServer.tool(
+@@ -146,11 +146,12 @@ mcpServer.tool(
        .describe(
          "Firefox only (Chrome/Edge reject it): the container to open the tab in, e.g. \"firefox-container-2\", or \"firefox-default\" for no container. " +
            "Take the id from the cookieStoreId= shown on a get-list-of-open-tabs line for a tab already in that container. " +
--          "Container names are not visible to FoxPilot. Omit for the default container."
-+          "Container names are not visible to FoxPilot. Omit for the container in the server's FOXPILOT_COOKIE_STORE_ID, if set, otherwise the default container."
+-          "Container names are not visible to FoxPilot. Omit for the browser's default: no container, " +
++          "Container names are not visible to FoxPilot. Omit for the container in the server's FOXPILOT_COOKIE_STORE_ID, if set, otherwise the browser's default: no container, " +
+           "or a private tab if FoxPilot is allowed in private windows and one is in front."
        ),
    },
 -  async ({ url, cookieStoreId }) => {

@@ -15,7 +15,7 @@ runs:
         name: wave-os
         authToken: ${{ inputs.cachix-auth-token }}
         skipPush: true
-        installCommand: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#cachix
+        installCommand: nix profile add github:NixOS/nixpkgs/cdaea047fcab9e534ffff5011e32872ec500665d#cachix
     - name: Build receiver, image and native player checks
       shell: bash
       run: nix build --no-write-lock-file --out-link zac-cache --print-build-logs .#zac-cache

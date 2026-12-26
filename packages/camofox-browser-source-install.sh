@@ -2,7 +2,7 @@ runHook preInstall
 substituteInPlace Dockerfile \
   --replace-fail \
     'FROM node:22-trixie-slim AS camofox-browser' \
-    'FROM docker.io/library/node:22-trixie-slim@sha256:154ba2f4d6fec323d28e4f4bb86bba4677f1223391a1979cf521304e03a98dfa AS camofox-browser'
+    'FROM docker.io/library/node:22-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298 AS camofox-browser'
 substituteInPlace Dockerfile \
   --replace-fail \
     'amd64) CAMOUFOX_ARCH="x86_64" ;; \' \
@@ -26,11 +26,11 @@ RUN apt-get update && apt-get install -y \' \
 RUN printf "%s\n" \
   "Acquire::Check-Valid-Until \"false\";" > /etc/apt/apt.conf.d/99snapshot \
   && printf "%s\n" \
-  "Types: deb" "URIs: http://snapshot.debian.org/archive/debian/20261009T000000Z/" \
+  "Types: deb" "URIs: http://snapshot.debian.org/archive/debian/20261225T143819Z/" \
   "Suites: trixie trixie-updates" "Components: main" "Check-Valid-Until: false" \
   > /etc/apt/sources.list.d/debian.sources \
   && printf "%s\n" \
-  "Types: deb" "URIs: http://snapshot.debian.org/archive/debian-security/20261009T000000Z/" \
+  "Types: deb" "URIs: http://snapshot.debian.org/archive/debian-security/20261225T143819Z/" \
   "Suites: trixie-security" "Components: main" "Check-Valid-Until: false" \
   > /etc/apt/sources.list.d/debian-security.sources \
   && apt-get update && apt-get install -y \'
