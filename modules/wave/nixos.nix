@@ -57,6 +57,11 @@ in
         openFirewall = false;
       };
 
+      # hostnamed is activated by its socket and by D-Bus. A D-Bus request arriving while a switch has
+      # both stopped would start it alone, and the socket then refuses to start, which fails the
+      # switch (NixOS/nixpkgs#449092).
+      systemd.services.systemd-hostnamed.wants = [ "systemd-hostnamed.socket" ];
+
       systemd.tmpfiles.rules = [
         "d /var/lib/wave-os 0755 root root - -"
         "d /var/lib/wave-os/source 0700 kosciak ${config.users.users.kosciak.group} - -"
