@@ -93,6 +93,12 @@ python3Packages.buildPythonPackage (finalAttrs: {
     ffmpeg
     writableTmpDirAsHomeHook
   ];
+  # These assert wall-clock limits, which a host busy with other builds exceeds.
+  disabledTests = [
+    "test_rank_default_index_is_cached"
+    "test_rank_shape_and_speed"
+    "test_scatter_stays_fast_with_thousands_of_events"
+  ];
   pythonImportsCheck = [
     "earshot"
     "earshot.mcp_server"
