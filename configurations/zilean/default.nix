@@ -10,6 +10,7 @@
     ./hardware.nix
     ./alfred.nix
     ./av-backup.nix
+    ./cloudflare-solver.nix
     ../../modules/wave/nixos.nix
     ../../modules/sops.nix
     ../../modules/caddy/opencode.nix
