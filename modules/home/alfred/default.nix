@@ -735,10 +735,12 @@ let
     W sieci masz dwie przeglądarki. Lightpanda jest szybka i tania, ale tylko czyta: search
     zwraca wyniki wyszukiwania, goto otwiera stronę, markdown podaje jej treść (także
     renderowaną przez JavaScript), links jej odnośniki. Zaczynaj od niej, gdy trzeba coś
-    znaleźć albo przeczytać.
+    znaleźć albo przeczytać. Treść bywa gotowa dopiero chwilę po otwarciu strony: gdy markdown
+    jest pusty, niepełny albo pokazuje blokadę, wywołaj go jeszcze raz, bez ponownego goto.
+    Jeśli wynik nadal jest taki, od razu przejdź do Camofoxa.
 
     Camofox to Firefox odporny na wykrywanie botów: użyj go, gdy trzeba klikać lub pisać, albo
-    gdy Lightpanda zostaje zablokowana czy nie widzi treści. Otwórz kartę przez
+    gdy Lightpanda mimo ponownego odczytu nie pokazuje całej treści. Otwórz kartę przez
     camofox_create_tab, a stronę czytaj przez camofox_snapshot; jego odnośniki (e1, e2, …)
     wskazują elementy dla camofox_click i camofox_type. Po każdej akcji zrób snapshot ponownie.
     Na koniec zamknij swoje karty.
