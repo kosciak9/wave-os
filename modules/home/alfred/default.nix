@@ -1192,8 +1192,8 @@ in
     };
     image = lib.mkOption {
       type = lib.types.strMatching "[^@]+@sha256:[0-9a-f]{64}";
-      # house-agents 7f2ccf0 (linux/amd64, linux/arm64)
-      default = "ghcr.io/kosciak9/house-agents@sha256:8351101df84b21e7752ffa0cb20d3d6affb2e75c7b8832f8fc27aad487e7e6ca";
+      # house-agents ff2d684 (linux/amd64, linux/arm64)
+      default = "ghcr.io/kosciak9/house-agents@sha256:a638b06059d6b867d7a7dd21370aaec14827c469b20384e014cf5be0720ff8d6";
       description = "The house-agents image, pinned by digest.";
     };
     gotenbergImage = lib.mkOption {
