@@ -59,6 +59,8 @@ in
     ];
   };
 
+  services.whisper-recording-proxy.tailnetInterface = "tailscale0";
+
   programs = {
     home-manager.enable = true;
     zsh.generatedCompletions.ssh-unlock = "printf '%s\\n' '#compdef ssh-unlock' '_files'";
