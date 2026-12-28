@@ -1,8 +1,12 @@
 import argparse
 import asyncio
+import fcntl
 import hashlib
 import json
 import os
+import signal
+import socket
+import struct
 import sys
 import time
 import uuid
@@ -212,9 +216,67 @@ def make_app(args):
     return app
 
 
+def interface_ipv4(name):
+    # SIOCGIFADDR on a datagram socket; raises OSError when the interface
+    # does not exist or has no IPv4 address yet.
+    request = struct.pack("256s", name.encode()[:15])
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        packed = fcntl.ioctl(sock.fileno(), 0x8915, request)
+    return socket.inet_ntoa(packed[20:24])
+
+
+async def bind_interface(runner, interface, port):
+    # The interface address may not exist yet at start (e.g. Tailscale not
+    # up) or may change; never disturb loopback for it, just retry until
+    # the resolved address binds.
+    warned = False
+    while True:
+        try:
+            address = interface_ipv4(interface)
+            if address == "127.0.0.1":
+                return
+            await web.TCPSite(runner, address, port).start()
+            print(f"whisper recording: listening on {interface} ({address}):{port}", file=sys.stderr, flush=True)
+            return
+        except OSError:
+            if not warned:
+                print(
+                    f"whisper recording: cannot bind {interface} yet; "
+                    "loopback keeps serving, retrying every 10s",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                warned = True
+            else:
+                print(f"whisper recording: bind {interface} still failing, retrying", file=sys.stderr, flush=True)
+            await asyncio.sleep(10)
+
+
+async def serve(app, interface, port):
+    runner = web.AppRunner(app, access_log=None, handler_cancellation=True)
+    await runner.setup()
+    tasks = []
+    try:
+        await web.TCPSite(runner, "127.0.0.1", port).start()
+        if interface is not None:
+            tasks.append(asyncio.create_task(bind_interface(runner, interface, port)))
+        # Like web.run_app: on a stop, cleanup() lets requests in flight finish.
+        stop = asyncio.Event()
+        for signum in (signal.SIGINT, signal.SIGTERM):
+            asyncio.get_running_loop().add_signal_handler(signum, stop.set)
+        await stop.wait()
+    finally:
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        await runner.cleanup()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=18080)
+    parser.add_argument("--interface", default=None)
     parser.add_argument("--upstream", default="http://127.0.0.1:18081")
     parser.add_argument("--archive-dir", required=True)
     parser.add_argument("--backend-model", required=True)
@@ -222,5 +284,4 @@ if __name__ == "__main__":
     parser.add_argument("--backend-version", required=True)
     args = parser.parse_args()
     os.umask(0o077)
-    web.run_app(make_app(args), host="127.0.0.1", port=args.port,
-                access_log=None, handler_cancellation=True)
+    asyncio.run(serve(make_app(args), args.interface, args.port))
