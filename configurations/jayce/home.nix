@@ -484,9 +484,11 @@ in
       Install.WantedBy = [ sessionTarget ];
     };
     # Turns the laptop into a stream host for Moonlight; start it with
-    # `wave stream on`. Idle lock and DPMS would black out the capture, so an
-    # idle inhibitor is held while it runs. Stopping restores the screen by
-    # reloading the Hyprland config, the one place that defines the normal mode.
+    # `wave stream on`. The lock screen and DPMS would hide the desktop from the
+    # capture, so starting unlocks the session and an idle inhibitor is held
+    # while it runs; the backlight, which the capture does not see, goes to its
+    # minimum. Stopping restores the brightness and reloads the Hyprland config,
+    # the one place that defines the normal mode.
     "wave-stream@" = {
       Unit = {
         Description = "Stream host: Sunshine on a %i screen without idle lock";
@@ -495,7 +497,17 @@ in
       };
       Service = {
         ExecStartPre = [
+          # Hyprland applies the mode on the next rendered frame, and none comes
+          # while the screen is off: wake it, then give the mode time to land.
+          "${hyprctl} dispatch 'hl.dsp.dpms({ action = \"enable\" })'"
           "${hyprctl} eval '${streamMode}'"
+          "${pkgs.coreutils}/bin/sleep 1"
+          # hyprlock unlocks on SIGUSR1; pkill fails when nothing is locked.
+          "-${pkgs.procps}/bin/pkill -USR1 -x hyprlock"
+          # An idle screen is already dimmed: undo that first, or the next input
+          # would brighten it again and the dimmed value would be the saved one.
+          "-${waveDisplay} notify dim-end"
+          "-${lib.getExe pkgs.brightnessctl} -q --save set 0"
           # Each toggle restarts Sunshine, and its start limit (5 per 500 s) would
           # refuse the sixth one while tuning Moonlight settings.
           "-${systemctl} reset-failed sunshine.service"
@@ -505,6 +517,7 @@ in
         ExecStopPost = [
           "-${systemctl} stop sunshine.service"
           "-${hyprctl} reload"
+          "-${lib.getExe pkgs.brightnessctl} -q --restore"
         ];
       };
     };
