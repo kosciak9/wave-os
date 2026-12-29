@@ -11,6 +11,7 @@ let
   agentBrowser = pkgs.callPackage ../../../packages/agent-browser.nix { };
   earshot = pkgs.callPackage ../../../packages/earshot.nix { };
   earshotSkills = pkgs.callPackage ../../../packages/earshot-skills.nix { inherit earshot; };
+  securityAuditSkill = pkgs.callPackage ../../../packages/security-audit-skill.nix { };
   # Clauses the instructions must contain, so the UI rules survive edits and rewraps.
   uiRules = [
     "# UI changes"
@@ -54,12 +55,13 @@ in
       ];
 
     # The earshot and real-sound skills run earshot, and the agent-browser skill records video
-    # with ffmpeg.
+    # with ffmpeg. The security-audit skill unpacks dependency sources with unzip.
     home.packages = [
       agentBrowser
       earshot
       pkgs.ffmpeg
       pkgs.jq
+      pkgs.unzip
     ];
 
     home.file = {
@@ -74,6 +76,11 @@ in
       };
       ".agents/skills/earshot".source = "${earshotSkills}/earshot";
       ".agents/skills/real-sound".source = "${earshotSkills}/real-sound";
+      ".agents/skills/security-audit" = {
+        source = "${securityAuditSkill}/security-audit";
+        force = true;
+        recursive = true;
+      };
     };
 
     xdg.configFile."opencode/AGENTS.md" = {
