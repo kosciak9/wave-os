@@ -251,6 +251,14 @@ hl.window_rule({
     workspace = workspaceIds.music,
 })
 
+-- Games stay together on their own workspace, away from the named ones. Heroic
+-- opens there, and so does every game started through Proton.
+hl.window_rule({
+    name = "games-workspace",
+    match = { class = [[^(com\.heroicgameslauncher\.hgl|steam_app_.*)$]] },
+    workspace = "7",
+})
+
 -- Under XWayland the game does not open fullscreen by itself. Every Proton game
 -- shares class steam_app_0, so the title limits the rule to the main window and
 -- leaves its separate movie player window alone.
