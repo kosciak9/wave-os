@@ -1,0 +1,83 @@
+/* Color e-ink: black on white, hairlines, no motion. Color is left for highlights and callouts. */
+
+body.theme-light.minimal-eink-light.minimal-light-tonal {
+  --bg3: #ddd;
+  --ui1: #888;
+  --ui2: #555;
+  --tx2: #333;
+  --tx3: #555;
+  --text-highlight-bg: #ffe14d;
+  --text-selection: #ccc;
+  --background-primary-alt: #fff;
+  --background-modifier-cover: transparent;
+  --blur-opacity-s: 100%;
+  --blur-opacity-m: 100%;
+  --nav-item-color-active: #000;
+  --nav-item-color-hover: #000;
+  --h3-weight: 600;
+  --code-background: #fff;
+  --code-border-width: 1px;
+  --code-border-color: var(--ui1);
+  --code-comment: #555;
+  --code-function: #000;
+  --code-important: #000;
+  --code-keyword: #000;
+  --code-operator: #000;
+  --code-property: #000;
+  --code-punctuation: #000;
+  --code-string: #000;
+  --code-tag: #000;
+  --code-value: #000;
+}
+
+/* Minimal's e-ink scheme turns these white for a black background; the tonal one is light gray. */
+body.theme-light.minimal-eink-light.minimal-light-tonal
+  :is(
+    mark,
+    span.cm-highlight,
+    span.cm-formatting-highlight,
+    .suggestion-item.is-selected,
+    .suggestion-highlight,
+    .search-result-file-matched-text,
+    .search-result-file-match,
+    .vertical-tab-nav-item,
+    .horizontal-tab-nav-item,
+    .workspace-tab-header,
+    .text-icon-button,
+    .dropdown,
+    .tree-item-self,
+    button:not(.mod-cta)
+  ) {
+  --icon-color: #000;
+  --icon-color-hover: #000;
+  --icon-color-active: #000;
+  --nav-collapse-icon-color: #000;
+  color: #000 !important;
+}
+
+/* Obsidian outlines the active tab with a shadow, and shadows are off below: underline it instead. */
+body .mod-root .workspace-tabs:not(.mod-stacked) .workspace-tab-header.is-active {
+  --tab-radius-active: 0;
+  padding-block-end: 1px;
+  border-block-end: 2px solid #000;
+}
+
+body.is-mobile .metadata-content,
+body.is-mobile .workspace-drawer {
+  border: 1px solid var(--ui1) !important;
+}
+
+/* Not `none`: Obsidian fills a sidebar only after the event that ends its transition. */
+body *,
+body *::before,
+body *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+}
