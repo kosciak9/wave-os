@@ -1,0 +1,13 @@
+--- a/src/network/nm/backend.cpp
++++ b/src/network/nm/backend.cpp
+@@ -258,7 +258,9 @@
+ 	}
+ }
+ 
+-bool NetworkManager::isAvailable() const { return this->proxy && this->proxy->isValid(); };
++// The service watcher picks NetworkManager up whenever it starts, so the backend stays usable
++// when the shell starts first, as it does while a system switch restarts both.
++bool NetworkManager::isAvailable() const { return this->proxy != nullptr; };
+ 
+ } // namespace qs::network
+ 

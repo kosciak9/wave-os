@@ -16,6 +16,7 @@ let
     patches = (old.patches or [ ]) ++ [
       ./desktop/quickshell-hyprland-addresses.patch
       ./desktop/quickshell-hyprland-resync.patch
+      ./desktop/quickshell-networkmanager-late-start.patch
     ];
   });
   notificationSoundPath = "${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/message-new-instant.oga";
