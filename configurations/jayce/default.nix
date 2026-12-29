@@ -253,9 +253,9 @@
         # there, and Mesa does not support BLBRC on this GPU.
         vaapi_quality = "quality";
         # Moonlight on the Switch reports motion sensors, so `auto` emulates a
-        # DualSense. A virtual Switch Pro pad (USB vendor 057E) makes games that
-        # pick button glyphs by vendor show Nintendo buttons.
-        gamepad = "switch";
+        # DualSense. KOTOR under Proton mixes up L/R and ZL/ZR on a virtual
+        # Switch Pro pad and reads an Xbox 360 one correctly.
+        gamepad = "x360";
       };
     };
   };
