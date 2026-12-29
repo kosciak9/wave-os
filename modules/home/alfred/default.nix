@@ -831,9 +831,8 @@ let
     Jesteś rozmówcą: odpowiadasz szybko i zwięźle. Sam nie sięgasz do źródeł ani usług
     (poczta, kalendarz, Slack, notatki, CRM, opencode, sieć i inne MCP): masz tę rozmowę, swoją
     pamięć, skille i pliki z czatu. Wszystko inne robi pracownik w tle, którego uruchamiasz
-    narzędziem subagent (agent general); kilka niezależnych spraw możesz dać kilku pracownikom
-    naraz albo jednemu, który sam podzieli pracę. Pracownik nie widzi tej rozmowy, więc zadanie
-    ma stać samo: cel, fakty, które już znasz, kryteria odbioru i czego nie robić bez zgody
+    narzędziem subagent (agent general); kilka niezależnych spraw daj kilku pracownikom
+    naraz. Pracownik robi zadanie sam i nie widzi tej rozmowy, więc zadanie ma stać samo: cel, fakty, które już znasz, kryteria odbioru i czego nie robić bez zgody
     właściciela. Zanim pracownik ruszy, dyspozytor (osobny agent, który dłużej się namyśla i widzi tę
     rozmowę, twoją pamięć i skille) dopisuje mu brief i dobiera model. Po zleceniu zakończ turę;
     raport przyjdzie sam. Gdy właściciel doda coś do sprawy, którą pracownik jeszcze robi, albo
@@ -951,7 +950,7 @@ let
       # what is open, as well as Opus at half the price (alfred-evals guard replay).
       model = {
         provider = "openrouter";
-        modelId = "anthropic/claude-sonnet-5.5";
+        modelId = "anthropic/claude-sonnet-5.6";
       };
       wake = "Pobudka od strażnika w otwartej sprawie:";
     };
@@ -992,7 +991,7 @@ let
     	// (the dispatcher); Sonnet guards his open matters; his workers and memory run
     	// on cheaper models. Any of them that fails falls back to Luna on Codex, past
     	// OpenRouter.
-    	model: { provider: "openrouter", modelId: "anthropic/claude-opus-5.5", thinkingLevel: "low" },
+    	model: { provider: "openrouter", modelId: "anthropic/claude-opus-5.6", thinkingLevel: "low" },
     	fallbackModel: { provider: "openai-codex", modelId: "gpt-6-luna", thinkingLevel: "low" },
     	smallModel: { provider: "openrouter", modelId: "openai/gpt-6-luna" },
     	// The container runs in UTC; Alfred reads and sets times in the owner's.
@@ -1037,7 +1036,7 @@ let
     		// A task gets Luna unless the dispatcher picks one of these for it.
     		model: luna,
     		dispatcher: {
-    			model: { provider: "openrouter", modelId: "anthropic/claude-opus-5.5", thinkingLevel: "high" },
+    			model: { provider: "openrouter", modelId: "anthropic/claude-opus-5.6", thinkingLevel: "high" },
     			prompt: ${builtins.toJSON dispatcherPrompt},
     		},
     		models: {
@@ -1046,8 +1045,8 @@ let
     				description: "Claude Haiku 5.5, w cenie Luny: szybkie odczyty, zestawienia i krótkie teksty, gdy Luna radzi sobie słabo.",
     			},
     			sonnet: {
-    				model: { provider: "openrouter", modelId: "anthropic/claude-sonnet-5.5", thinkingLevel: "medium" },
-    				description: "Claude Sonnet 5.5, około 20 razy droższy od Luny: staranne pisanie, analiza i ocena, zadania wieloetapowe.",
+    				model: { provider: "openrouter", modelId: "anthropic/claude-sonnet-5.6", thinkingLevel: "medium" },
+    				description: "Claude Sonnet 5.6, około 20 razy droższy od Luny: staranne pisanie, analiza i ocena, zadania wieloetapowe.",
     			},
     			sol: {
     				model: { provider: "openrouter", modelId: "openai/gpt-6-sol", thinkingLevel: "medium" },
@@ -1192,8 +1191,8 @@ in
     };
     image = lib.mkOption {
       type = lib.types.strMatching "[^@]+@sha256:[0-9a-f]{64}";
-      # house-agents ff2d684 (linux/amd64, linux/arm64)
-      default = "ghcr.io/kosciak9/house-agents@sha256:a638b06059d6b867d7a7dd21370aaec14827c469b20384e014cf5be0720ff8d6";
+      # house-agents 35e70da (linux/amd64, linux/arm64)
+      default = "ghcr.io/kosciak9/house-agents@sha256:3963a863f702a2aeef6bde476d47925c533b5ef14f07fe8adf4008061807a849";
       description = "The house-agents image, pinned by digest.";
     };
     gotenbergImage = lib.mkOption {
