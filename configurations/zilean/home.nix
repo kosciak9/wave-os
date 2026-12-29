@@ -32,6 +32,7 @@ in
     ../../modules/home/devenv
     ../../modules/home/git.nix
     ../../modules/home/neovim
+    ../../modules/home/obsidian
     ../../modules/home/opencode
     ../../modules/home/starship
     ../../modules/home/whisper/linux.nix
