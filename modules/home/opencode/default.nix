@@ -42,7 +42,7 @@ let
     hash = "sha256-6mlghc+Y+chC02PVi3Xvnb02KiCs7PLaxDMPHcEkrM8=";
     executable = true;
   };
-  musePlugin = "@jonathand34/opencode-plugin-muse@1.3.3";
+  musePlugin = pkgs.callPackage ../../../packages/opencode-plugin-muse.nix { };
   # The muse the Muse plugin starts (MUSE_BIN): every model request goes to CLIProxy with the
   # gateway key the launcher exports, so muse uses the Meta login there and needs no
   # `muse login`. The plugin hands muse a private settings.json (XDG_CONFIG_HOME); Muse sends its
@@ -133,8 +133,8 @@ in
         text = builtins.toJSON {
           inherit providers;
           # Muse models (muse/) through Muse Code, the way Claude comes through Claude Code: opencode
-          # runs the tools. opencode installs the pinned package from npm when it starts.
-          plugins = [ { package = musePlugin; } ];
+          # runs the tools.
+          plugins = [ { package = "${musePlugin}/lib/node_modules/@jonathand34/opencode-plugin-muse"; } ];
           mcp.servers = mcpServers;
           # The server browser opens this machine's own addresses only under these names: previews
           # served through `wave dashboard` resolve here. opencode reads each experimental key from the
