@@ -224,6 +224,24 @@
           inputs.deploy-rs.overlays.default
           packageOverlay
           (final: prev: {
+            # GCC has no -static-pie for 32-bit ARM and links a dynamic program instead, for a loader
+            # this system lacks, so no setuid wrapper started: sudo failed, and sshd refused every login
+            # because PAM could not run unix_chkpwd. NixOS passes the flag since NixOS/nixpkgs#597236.
+            pkgsStatic = prev.pkgsStatic // {
+              callPackage =
+                path: args:
+                let
+                  package = prev.pkgsStatic.callPackage path args;
+                in
+                if
+                  builtins.isPath path && toString path == "${nixpkgs}/nixos/modules/security/wrappers/wrapper.nix"
+                then
+                  package.overrideAttrs (old: {
+                    installPhase = prev.lib.replaceStrings [ "-static-pie" ] [ "-static" ] old.installPhase;
+                  })
+                else
+                  package;
+            };
             # rdma-core does not cross-compile (CMake rejects the build Python), and no RDMA hardware exists here.
             libpcap = prev.libpcap.override { withRdma = false; };
             # GCC rejects opus's NEON intrinsics for this target's baseline FPU, which lacks NEON.
