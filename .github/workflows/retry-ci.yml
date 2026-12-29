@@ -1,0 +1,38 @@
+name: Retry CI
+
+# A job cut off by its time limit counts as cancelled, and `wave autodeploy` then deploys nothing
+# until the next commit. Its cancelled jobs run once more while the commit is still main's latest.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    name: retry
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'cancelled' &&
+      github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rerun the cancelled jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # A newer push cancels this commit's cache jobs on purpose; rerunning them would cancel its own.
+          latest=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [[ "$latest" != "$COMMIT" ]]; then
+            echo "main has moved on from $COMMIT"
+            exit 0
+          fi
+          gh run rerun "$RUN" --failed
