@@ -248,10 +248,12 @@
         capture = "wlr";
         encoder = "vaapi";
         output_name = "eDP-1";
-        # The 780M's encoder has headroom: spend it on quality instead of
-        # speed. CBR keeps the rate steady for the Switch's Wi-Fi; VBR peaks
-        # there, and Mesa does not support BLBRC on this GPU.
-        vaapi_quality = "quality";
+        # Leave vaapi_quality unset: with "quality" the 780M corrupts HEVC at
+        # 720p in the four slices per frame that Moonlight on the Switch asks
+        # for. Garbled text and wrong colours stay until the next keyframe.
+        # CBR, the default, keeps the rate steady for the Switch's Wi-Fi; VBR
+        # peaks there, and Mesa does not support BLBRC on this GPU.
+
         # Moonlight on the Switch reports motion sensors, so `auto` emulates a
         # DualSense. KOTOR under Proton mixes up L/R and ZL/ZR on a virtual
         # Switch Pro pad and reads an Xbox 360 one correctly.
