@@ -22,7 +22,7 @@ Scope {
     property string commandError: ""
     readonly property bool active: unitState === "active"
     readonly property bool pending: commandPending || unitState === "activating" || unitState === "deactivating"
-    readonly property string error: commandError || (unitState === "failed" ? "Stream host failed. Click to retry." : "")
+    readonly property string error: commandError || (unitState === "failed" ? "Stream mode failed. Click to retry." : "")
 
     function toggle(): void {
         run(active ? ["off"] : ["on", mode])
@@ -80,7 +80,7 @@ Scope {
         onExited: function(exitCode, exitStatus) {
             root.commandPending = false
             if (exitStatus !== 0 || exitCode !== 0)
-                root.commandError = commandOutput.text.trim() || "Could not switch the stream host. Click to retry."
+                root.commandError = commandOutput.text.trim() || "Could not switch the stream mode. Click to retry."
             root.refresh()
         }
     }

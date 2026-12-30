@@ -6,6 +6,34 @@
   ...
 }:
 
+let
+  # Runs in Sunshine before it captures the screen, with the client's size.
+  streamConnect = pkgs.writeShellApplication {
+    name = "wave-stream-connect";
+    runtimeInputs = [ pkgs.wave ];
+    text = ''
+      case "$SUNSHINE_CLIENT_HEIGHT" in
+        720) wave stream on 720p ;;
+        *) wave stream on 1080p ;;
+      esac
+    '';
+  };
+  # A client may come back in the middle of a game. Starting Heroic again would
+  # put its window over the game.
+  streamHeroic = pkgs.writeShellApplication {
+    name = "wave-stream-heroic";
+    runtimeInputs = [
+      pkgs.flatpak
+      pkgs.procps
+      pkgs.wave-hyprland
+    ];
+    text = ''
+      hyprctl dispatch 'hl.dsp.focus({ workspace = "7" })'
+      pgrep -f '^/app/bin/heroic/heroic' > /dev/null \
+        || exec flatpak run com.heroicgameslauncher.hgl --fullscreen --console
+    '';
+  };
+in
 {
   imports = [
     ../../modules/wave/nixos.nix
@@ -115,6 +143,9 @@
     networkmanager = {
       enable = true;
       wifi.powersave = false;
+      # Moonlight on the home network can wake the sleeping laptop: 8 is NM's
+      # flag for the magic packet.
+      settings.connection."wifi.wake-on-wlan" = 8;
     };
   };
 
@@ -238,8 +269,6 @@
     };
     sunshine = {
       enable = true;
-      # Started on demand: streaming is rare, so nothing runs at login.
-      autoStart = false;
       capSysAdmin = true;
       openFirewall = true;
       # Managing settings here disables editing them from Sunshine's web UI.
@@ -258,7 +287,21 @@
         # DualSense. KOTOR under Proton mixes up L/R and ZL/ZR on a virtual
         # Switch Pro pad and reads an Xbox 360 one correctly.
         gamepad = "x360";
+        # A connecting client turns `wave stream` on. The mode ends by itself
+        # once no client is left, so there is nothing to undo here.
+        global_prep_cmd = builtins.toJSON [ { do = lib.getExe streamConnect; } ];
       };
+      applications.apps = [
+        {
+          name = "Desktop";
+          image-path = "desktop.png";
+        }
+        {
+          name = "Heroic";
+          image-path = "desktop.png";
+          detached = [ (lib.getExe streamHeroic) ];
+        }
+      ];
     };
   };
 
