@@ -18,4 +18,8 @@ runCommand "security-audit-skill-${builtins.substring 0 7 rev}" { } ''
   substituteInPlace "$out/security-audit/SKILL.md" \
     --replace-fail 'defaulting to `~/security-audit-skill/<repo-name>/run-<N>`' \
       'defaulting to `security-audit/<repo-name>/run-<N>` in the directory your instructions give for temporary work files'
+  # Only the user starts it: agents loaded it for ordinary code reviews.
+  substituteInPlace "$out/security-audit/SKILL.md" \
+    --replace-fail $'name: security-audit\ndescription:' \
+      $'name: security-audit\ndisable-model-invocation: true\ndescription:'
 ''
