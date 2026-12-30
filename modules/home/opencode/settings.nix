@@ -78,6 +78,10 @@ let
     # plugin, rather than turning off its home_memory flag, also stops it in a running location
     # on reload and outlasts a project's own experimental block.
     "-opencode.home-memory"
+    # The built-in /init and /review commands, and /goal with its tools: the owner does not use them.
+    # Without opencode.command, prompts that MCP servers publish do not become slash commands either.
+    "-opencode.command"
+    "-opencode.goal"
     {
       package = "${blindfold}";
       options = {
@@ -119,11 +123,6 @@ in
           ]
           (builtins.readFile ./config/opencode.jsonc);
       force = true;
-    };
-    "opencode/commands" = {
-      source = ./config/commands;
-      force = true;
-      recursive = true;
     };
     # Package resolution from the plugin finds this pinned dependency without an npm install.
     "opencode/plugins/safety-net" = {
