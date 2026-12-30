@@ -12,6 +12,9 @@ Scope {
     readonly property string criticalMode: "critical"
     readonly property string noneMode: "none"
     property string mode: allMode
+    // Holds every toast and sound back without changing the mode the user picked.
+    property bool silenced: false
+    readonly property string effectiveMode: silenced ? noneMode : mode
     property bool centerOpen: false
     // The screen whose bar opened the control center; null means the primary one.
     property var centerScreen: null
@@ -256,9 +259,9 @@ Scope {
         const row = scalar(notification, key, Date.now(), !centerOpen)
         row.live = false
         historyModel.insert(0, row)
-        if (mode !== noneMode && !centerOpen)
+        if (effectiveMode !== noneMode && !centerOpen)
             addToast(key, notification)
-        if (mode === allMode)
+        if (effectiveMode === allMode)
             sound.play()
         recalculateUnread()
         trimHistory()
@@ -299,7 +302,7 @@ Scope {
             for (const signalName of changed)
                 if (notification[signalName]) notification[signalName].connect(function() { root.scheduleRefresh(key, notification) })
         }
-        const eligibleToast = mode === allMode || (mode === criticalMode && notification.urgency === NotificationUrgency.Critical)
+        const eligibleToast = effectiveMode === allMode || (effectiveMode === criticalMode && notification.urgency === NotificationUrgency.Critical)
         if (!notification.lastGeneration && !replacement) {
             if (eligibleToast && !centerOpen)
                 addToast(key, notification)
@@ -307,7 +310,7 @@ Scope {
             const suppressed = hints["suppress-sound"] === true || hints["suppress-sound"] === 1
                 || hints.suppressSound === true || hints.suppressSound === 1
             const now = Date.now(), prior = Number(appSoundAt[app]) || 0
-            if (mode === allMode && !suppressed && now - lastSoundAt >= 400 && now - prior >= 2000) {
+            if (effectiveMode === allMode && !suppressed && now - lastSoundAt >= 400 && now - prior >= 2000) {
                 if (sound.play()) { lastSoundAt = now; appSoundAt[app] = now }
             }
         } else if (replacement && eligibleToast && !centerOpen) {
@@ -399,12 +402,14 @@ Scope {
     function setMode(value: string): void {
         if ([allMode, criticalMode, noneMode].indexOf(value) < 0) return
         mode = value
+        schedulePersist()
+    }
+    onEffectiveModeChanged: {
         for (let i = toastModel.count - 1; i >= 0; i--) {
             const row = toastModel.get(i)
-            if (value === noneMode || (value === criticalMode && row.urgency !== NotificationUrgency.Critical))
+            if (effectiveMode === noneMode || (effectiveMode === criticalMode && row.urgency !== NotificationUrgency.Critical))
                 removeToast(row.entryKey)
         }
-        schedulePersist()
     }
     function cycleMode(): void { setMode(mode === allMode ? criticalMode : mode === criticalMode ? noneMode : allMode) }
     function invokeAction(key: string, identifier: string): bool { const n = liveByKey[key]; if (!n) return false; for (const action of n.actions) if (action.identifier === identifier) { action.invoke(); if (liveByKey[key] === n) dismissEntry(key); return true } return false }
