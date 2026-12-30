@@ -4,8 +4,8 @@
 }:
 
 # Muse Code for opencode. The patch starts `muse serve` with a Location's first Muse session
-# instead of with every Location: idle hosts kept polling Muse's session index, and nine of them
-# held 2.9 of zilean's 4 cores. AV coordinators carry the same patch (av.coordinator in AV's
+# instead of with every Location, and closes it after 10 minutes without use: idle hosts kept
+# polling Muse's session index, and nine of them held 2.9 of zilean's 4 cores. AV coordinators carry the same patch (av.coordinator in AV's
 # infrastructure repository). To move to a new release, rebase the patch onto its tag.
 buildNpmPackage (finalAttrs: {
   pname = "opencode-plugin-muse";
