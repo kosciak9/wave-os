@@ -336,16 +336,17 @@ PanelWindow {
         horizontalPadding: 7
 
         onClicked: function(mouse) {
-            if (mouse.button === Qt.LeftButton)
+            // While silenced the icon could not show the mode the click picked.
+            if (mouse.button === Qt.LeftButton && !dndWidget.service.silenced)
                 dndWidget.service.cycleMode()
         }
 
         Indicator {
             width: 14
             height: 14
-            opacity: dndWidget.service.mode === dndWidget.service.allMode ? 0.55 : 0.9
-            source: Quickshell.shellDir + "/assets/" + (dndWidget.service.mode === dndWidget.service.criticalMode ? "half-moon.svg"
-                : dndWidget.service.mode === dndWidget.service.noneMode ? "bell-off.svg"
+            opacity: dndWidget.service.effectiveMode === dndWidget.service.allMode ? 0.55 : 0.9
+            source: Quickshell.shellDir + "/assets/" + (dndWidget.service.effectiveMode === dndWidget.service.criticalMode ? "half-moon.svg"
+                : dndWidget.service.effectiveMode === dndWidget.service.noneMode ? "bell-off.svg"
                 : "bell.svg")
         }
     }

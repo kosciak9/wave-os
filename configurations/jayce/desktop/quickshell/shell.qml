@@ -9,6 +9,8 @@ ShellRoot {
 
     NotificationService {
         id: notifications
+        // Toasts lie above fullscreen windows, so the Moonlight client would see them.
+        silenced: stream.active
     }
 
     BatteryService {
