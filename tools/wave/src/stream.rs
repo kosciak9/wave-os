@@ -41,7 +41,7 @@ pub enum Command {
         #[arg(value_enum, default_value = "1080p")]
         mode: Mode,
     },
-    /// Stop Sunshine and restore the normal screen mode
+    /// Disconnect the client and restore the normal screen mode
     Off,
     /// Print the stream state as JSON
     Status,
@@ -106,7 +106,7 @@ pub fn run(command: Command) -> Result<i32> {
     match command {
         Command::On { mode } => {
             // Only one mode runs at a time: the other's stop restores the screen
-            // before this one's start applies its mode and restarts Sunshine.
+            // before this one's start applies its mode.
             for other in MODES.into_iter().filter(|other| *other != mode) {
                 if state(other)? != "inactive" {
                     change("stop", other)?;
@@ -118,6 +118,14 @@ pub fn run(command: Command) -> Result<i32> {
             for mode in MODES {
                 if state(mode)? != "inactive" {
                     change("stop", mode)?;
+                    // Ends the client's session, which would go on without the mode.
+                    // Its start limit (5 per 500 s) would refuse the sixth time.
+                    for verb in ["reset-failed", "try-restart"] {
+                        systemctl()
+                            .args([verb, "sunshine.service"])
+                            .status()
+                            .context("systemctl start failed")?;
+                    }
                 }
             }
         }

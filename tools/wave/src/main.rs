@@ -101,7 +101,7 @@ enum Action {
         #[command(subcommand)]
         command: display::Command,
     },
-    /// Stream host for Moonlight: Sunshine, a matching screen mode and no idle lock
+    /// Stream mode for Moonlight clients: a matching screen mode and no idle lock
     #[cfg(target_os = "linux")]
     Stream {
         #[command(subcommand)]

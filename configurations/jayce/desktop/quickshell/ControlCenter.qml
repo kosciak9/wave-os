@@ -547,11 +547,11 @@ Scope {
 
                         Tile {
                             icon: Quickshell.shellDir + "/assets/" + root.streamIcon(root.streamService.active ? root.streamService.mode : "")
-                            title: "Sunshine"
+                            title: "Stream mode"
                             subtitle: root.streamService.error.length > 0 ? root.streamService.error
                                 : !root.streamService.known ? "Checking…"
                                 : root.streamService.pending ? "Switching…"
-                                : root.streamService.active ? "Streaming host · " + root.streamService.mode : "Off"
+                                : root.streamService.active ? "On · " + root.streamService.mode : "Off"
                             checked: root.streamService.known && root.streamService.active
                             expandable: true
                             expanded: root.section === "stream"

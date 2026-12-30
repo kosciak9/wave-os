@@ -26,11 +26,36 @@ let
   strata = pkgs.callPackage ../../packages/strata.nix { };
   waveDisplay = "${lib.getExe pkgs.wave} display";
   hyprctl = lib.getExe' pkgs.wave-hyprland "hyprctl";
-  systemctl = "${pkgs.systemd}/bin/systemctl --user";
   # The Moonlight client gets the picture captured 1:1, so the screen takes
-  # the instance's mode (wave-stream@1920x1080 or @1280x720). Sunshine probes
-  # the output when it starts, so the mode must change first.
+  # the instance's mode (wave-stream@1920x1080 or @1280x720).
   streamMode = ''hl.monitor({ output = "eDP-1", mode = "%i@165", position = "auto", scale = 1 })'';
+  # Returns, which ends the mode, a minute after the last client left. Sunshine
+  # has its video port open only while a client streams.
+  streamHold = pkgs.writeShellApplication {
+    name = "wave-stream-hold";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.iproute2
+      pkgs.systemd
+    ];
+    text = ''
+      idle=0
+      while ((idle < 60)); do
+        sleep 5
+        if [[ -n "$(ss -Huln 'sport = :47998')" ]]; then
+          idle=0
+        else
+          idle=$((idle + 5))
+        fi
+      done
+      # The client that unlocked the session is gone, so lock it again.
+      loginctl lock-session || true
+      # Sunshine keeps the app running for a client to resume, and only a launch
+      # runs the command that turns this mode on. A restart forgets the app.
+      systemctl --user reset-failed sunshine.service || true
+      systemctl --user restart --no-block sunshine.service
+    '';
+  };
   lockStatus = pkgs.writeShellApplication {
     name = "wave-lock-status";
     runtimeInputs = [ pkgs.coreutils ];
@@ -483,15 +508,15 @@ in
       };
       Install.WantedBy = [ sessionTarget ];
     };
-    # Turns the laptop into a stream host for Moonlight; start it with
-    # `wave stream on`. The lock screen and DPMS would hide the desktop from the
-    # capture, so starting unlocks the session and an idle inhibitor is held
-    # while it runs; the backlight, which the capture does not see, goes to its
-    # minimum. Stopping restores the brightness and reloads the Hyprland config,
+    # Prepares the laptop for a Moonlight client. Sunshine starts it through
+    # `wave stream on` when a client connects. The lock screen and DPMS would
+    # hide the desktop from the capture, so starting unlocks the session and an
+    # idle inhibitor is held while it runs; the backlight, which the capture does
+    # not see, goes to its minimum. Stopping restores the brightness and reloads the Hyprland config,
     # the one place that defines the normal mode.
     "wave-stream@" = {
       Unit = {
-        Description = "Stream host: Sunshine on a %i screen without idle lock";
+        Description = "Stream mode: a %i screen without idle lock";
         After = [ "wayland-session-waitenv.service" ];
         PartOf = [ sessionTarget ];
       };
@@ -508,14 +533,9 @@ in
           # would brighten it again and the dimmed value would be the saved one.
           "-${waveDisplay} notify dim-end"
           "-${lib.getExe pkgs.brightnessctl} -q --save set 0"
-          # Each toggle restarts Sunshine, and its start limit (5 per 500 s) would
-          # refuse the sixth one while tuning Moonlight settings.
-          "-${systemctl} reset-failed sunshine.service"
-          "${systemctl} restart sunshine.service"
         ];
-        ExecStart = "${pkgs.systemd}/bin/systemd-inhibit --what=idle --who=wave-stream --why='Streaming to Moonlight' ${pkgs.coreutils}/bin/sleep infinity";
+        ExecStart = "${pkgs.systemd}/bin/systemd-inhibit --what=idle --who=wave-stream --why='Streaming to Moonlight' ${lib.getExe streamHold}";
         ExecStopPost = [
-          "-${systemctl} stop sunshine.service"
           "-${hyprctl} reload"
           "-${lib.getExe pkgs.brightnessctl} -q --restore"
         ];
