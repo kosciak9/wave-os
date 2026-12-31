@@ -185,7 +185,7 @@ in
           Environment = [
             "PATH=/run/wrappers/bin:${config.home.profileDirectory}/bin:/run/current-system/sw/bin:/usr/bin:/bin"
             # artifacts: charts and pages shown in the conversation. full_codemode: read, edit, write
-            # and shell run inside Code Mode (glob, grep and webfetch are hidden).
+            # and shell run inside Code Mode (glob and grep are hidden).
             # codemode_agents: agent() and llm() in scripts. sqlite_fts: opencode.session.search/read.
             # browser_server_host: without the desktop app the browser tools drive a headless Chromium
             # here instead of reporting `[browser.not_attached]`. browser_agent_cursor and
