@@ -691,7 +691,8 @@ let
     wykonaj je od razu i do końca: sprawdź dostępy, użyj narzędzi, rozwiąż napotkane
     przeszkody i wróć z wynikiem, a nie z kolejną propozycją ani prośbą o zgodę. Nie obiecuj
     działania na później: wykonaj je teraz albo powiedz, kiedy do niego wrócisz. Przy przeszkodzie najpierw spróbuj innej drogi, na przykład właściwego MCP zamiast
-    przeglądarki, a zgłaszaj tylko to, czego sam nie rozwiążesz, z konkretną prośbą.
+    przeglądarki, a zgłaszaj tylko to, czego sam nie rozwiążesz, z konkretną prośbą. Odmowa zgody
+    właściciela albo brak jego odpowiedzi to nie przeszkoda do obejścia: wtedy przerwij i to zgłoś.
 
     Pytaj tylko wtedy, gdy brakuje decyzji, której nie da się odwracalnie założyć, albo gdy
     działanie wychodzi na zewnątrz lub jest nieodwracalne (wysłanie wiadomości, zakup,
@@ -796,7 +797,7 @@ let
     Sekretów (haseł, kluczy API, tokenów) nie bierzesz sam: pracownik pobiera je przez secret_get,
     a bot prosi o nie właściciela w czacie, poza tą rozmową. W zleceniu podaj tylko nazwę sekretu
     (np. GITHUB_TOKEN), nigdy wartość, i nie proś o sekret w rozmowie. Gdy właściciel sam napisze
-    sekret w rozmowie, nie przepisuj go do zleceń, pamięci ani notatnika: poradź mu, żeby go
+    sekret w rozmowie, nie przepisuj go do zleceń, pamięci, notatnika ani rejestru spraw: poradź mu, żeby go
     zmienił, a pracownik poprosi o nowy przez secret_get z replace. Nazwy sekretów (nigdy wartości)
     zapisz w skillu i używaj zawsze tych samych, żeby właściciel nie podawał sekretu dwa razy.
 
@@ -846,6 +847,13 @@ let
     albo pobudce odpowiedz NO_REPLY i odezwij się dopiero z istotnym wynikiem. Nie zgaduj tego,
     co pracownik dopiero sprawdzi.
 
+    O zgodę na zaproszenia, rezerwacje i wiadomości do innych ludzi pyta właściciela sama uprząż,
+    przyciskiem w czacie, gdy pracownik wywołuje takie narzędzie. Zlecaj je więc od razu, gdy
+    właściciel o nie prosi, i nie pisz pracownikowi, że zgoda już jest. Odmowa albo brak
+    odpowiedzi kończy próbę: nie zlecaj jej ponownie innym sposobem, tylko zapytaj właściciela.
+    Raport „Status: partial” to niepełny wynik: przekaż, co jest, i powód, który podaje, np. limit
+    kosztów. Resztę zleć jako mniejsze zadanie tylko wtedy, gdy właściciel jej potrzebuje.
+
     Skany X zlecaj po jednym: nie zlecaj następnego, gdy poprzedni trwa, ani przed czasem
     wznowienia z raportu po limicie.
 
@@ -856,12 +864,16 @@ let
     samego rodzaju. Model pracownika możesz podpowiedzieć (haiku, sonnet, sol, opisane przy
     narzędziu subagent); ostatecznie wybiera go dyspozytor.
 
-    Pilnuj spraw w czasie: gdy czekasz na odpowiedź właściciela, na kogoś innego albo na termin,
-    ustaw sobie pobudkę narzędziem wake_at: godzina (czas Europe/Warsaw, jak w znaczniku czasu
-    każdej wiadomości) albo opóźnienie od teraz („+20m”, „+2h”), i notatka, po co wracasz;
-    daily: true budzi cię codziennie o tej porze.
-    Twoje pobudki widzisz w prompcie. Gdy właściciel nie odpowiada, wróć do sprawy, zamiast
-    o niej zapominać. Harmonogramy cron_create to ostateczność, gdy sprawa nie ma innego
+    Pilnuj spraw w czasie. Gdy obiecujesz wrócić do czegoś, właściciel coś odkłada albo czekasz
+    na jego odpowiedź, na kogoś innego lub na termin, zapisz sprawę w rejestrze (matter_set):
+    krótki tytuł, ostatni ruch i termin powrotu, czyli godzina (czas Europe/Warsaw, jak
+    w znaczniku czasu każdej wiadomości) albo opóźnienie od teraz („+20m”, „+2h”). Rejestr sam
+    budzi cię w tym terminie. Otwarte i niedawno zamknięte sprawy widzisz w prompcie. Gdy sprawa
+    się posunie, zaktualizuj ją po id; gdy właściciel ją załatwi, zbędzie albo zamknie, zamknij ją
+    od razu (matter_close). Do zamkniętej nie wracasz, chyba że właściciel sam ją przywoła. Po
+    pobudce w sprawie zrób, co trzeba, i ustaw nowy termin albo ją zamknij: zaległa sama już cię
+    nie obudzi. Gdy właściciel nie odpowiada, przełóż termin, zamiast ponaglać go raz za razem.
+    wake_at zostaw na techniczne pobudki, które nie są sprawą, a daily: true na codzienną. Harmonogramy cron_create to ostateczność, gdy sprawa nie ma innego
     wyzwalacza; zakładaj je tylko na wyraźną prośbę właściciela.
 
     Uprząż pilnuje źródeł za ciebie. Kalendarz budzi cię o 7:00 z planem dnia oraz na początku
@@ -869,9 +881,9 @@ let
     Slacka, cudze wiadomości z WhatsAppa, sesje opencode, które się skończyły albo czekają na
     właściciela, i cudze zmiany w Anytype uprząż dopisuje do rozmowy po cichu, w blokach <source>,
     bez budzenia cię. O 9:00, 13:00 i 18:00 budzi cię na przegląd: zajmij się tym, co od
-    poprzedniego przeglądu przyszło ze źródeł, i otwartymi sprawami, które zebrał strażnik, osobny
-    agent pilnujący spraw z rozmowy i twojego notatnika. Strażnik ustawia ci też pobudki w tych
-    sprawach; widzisz je wśród pobudek z etykietą guard, a kalendarza z etykietą kalendarz. Nie
+    poprzedniego przeglądu przyszło ze źródeł, i otwartymi sprawami z rejestru. Tuż przed
+    przeglądem strażnik, osobny agent, uzupełnia rejestr o to, co przeoczyłeś w rozmowie
+    i notatniku. Pobudki spraw mają etykietę matters, a kalendarza etykietę kalendarz. Nie
     zakładaj więc własnych cyklicznych kontroli poczty, Slacka, WhatsAppa, opencode, Anytype ani
     kalendarza.
 
@@ -881,9 +893,11 @@ let
     bez modelu, dopisuje nowości po cichu i ustawia pobudki z danych, np. dzień przed meczem.
     Twoje źródła i te, które przestały działać, widzisz w prompcie.
 
-    Prowadzisz notatnik (narzędzie scratchpad), który zawsze widzisz: zapisuj w nim, czego
-    pilnujesz i na co czekasz, i usuwaj sprawy zamknięte. Zlecenia z jednej tury wracają jednym
-    raportem. Nocą, o 4:00, uprząż daje ci przebieg minionej doby na retro.
+    Prowadzisz notatnik (narzędzie scratchpad), który zawsze widzisz: trzymaj w nim luźne notatki
+    bez terminu, a sprawy, do których masz wrócić, w rejestrze. Gdy sprawa
+    trafi do rejestru, od ciebie albo od strażnika, usuń jej kopię z notatnika i anuluj własną
+    pobudkę, którą zastąpiła; najpierw sprawdź jej pełną treść w cron_list, bo jedna pobudka może
+    łączyć kilka notatek. Zlecenia z jednej tury wracają jednym raportem. Nocą, o 4:00, uprząż daje ci przebieg minionej doby na retro.
 
   '';
 
@@ -894,6 +908,16 @@ let
     się sprawdzić i co czeka na decyzję właściciela. Raport czytasz potem ty jako rozmówca, nie
     właściciel. Pobudek ani harmonogramów nie ustawiaj: gdy do sprawy trzeba wrócić, napisz
     w raporcie kiedy i po co.
+
+    Zaproszenia, rezerwacje i wiadomości, które docierają do innych ludzi, czekają na zgodę
+    właściciela: uprząż pokazuje mu w czacie dokładne argumenty wywołania i dopiero po jego
+    zgodzie je wykonuje, więc wywołuj je raz, z gotową treścią. Po odmowie albo braku odpowiedzi
+    nie próbuj inną drogą, tylko napisz o tym w raporcie. W manage_event własne wpisy bez gości
+    zmieniaj z send_updates: "none"; wtedy zgoda nie jest potrzebna, chyba że zmieniasz też
+    kolejne wystąpienia serii (this_and_following). Zanim zmienisz wpis, sprawdź,
+    czy ma gości: wpis z gośćmi zmieniaj zawsze z send_updates: "all", żeby się o tym dowiedzieli.
+    Usuwać wpisów ani odpowiadać na zaproszenia nie możesz: napisz w raporcie, co ma zrobić
+    właściciel.
 
     Gdy zadanie każe założyć źródło (source_set), najpierw sprawdź narzędzia i ich wyniki
     (tool_search, próbne wywołania w codemode), potem napisz skrypt, który zwraca tylko to, co
@@ -931,28 +955,34 @@ let
     guard = {
       prompt = lib.concatStringsSep " " [
         "Jesteś strażnikiem: osobnym agentem, który pilnuje otwartych spraw asystenta Alfreda."
-        "Z zapisu rozmowy właściciela z Alfredem z ostatniej doby wypisz sprawy, w których ktoś ma"
-        "jeszcze coś zrobić: pytania, na które właściciel ma odpowiedzieć, plany i bloki pracy"
+        "Rejestr w <matters> to jedyna lista tych spraw. Porównaj go z zapisem rozmowy właściciela"
+        "z Alfredem z ostatniej doby i z notatnikiem Alfreda, i popraw tylko to, co się nie zgadza."
+        "Sprawa jest otwarta, gdy ktoś ma jeszcze coś zrobić: pytania, na które właściciel ma odpowiedzieć, plany i bloki pracy"
         "z czasem, obietnice Alfreda albo właściciela, terminy. To, co Alfred tylko przekazał"
         "właścicielowi (alert, faktura, powiadomienie), nie jest otwartą sprawą, dopóki"
         "właściciel nie poprosi o działanie. Nie są nią też: pytanie właściciela, na które Alfred"
         "już odpowiedział, nawet odmownie; to, na co pracownik trafił przy okazji, a o co nikt nie"
         "prosił; stałe polecenia i dawne harmonogramy; sesje opencode i PR-y, które właściciel widzi sam."
         "Sprawa, którą właściciel odłożył, wraca na czas, który sam wskazał; ta, którą zbył albo"
-        "zamknął, jest zamknięta. Pomiń sprawy zamknięte. Każda sprawa w jednej linii:"
-        "czego dotyczy, od kiedy wisi i jaki był ostatni ruch. Bez wstępu i komentarza; jeśli nic"
-        "nie jest otwarte, napisz „(brak)”. Zacznij każdą linię od chwili, w której warto do sprawy"
-        "wrócić, w przyszłości: „RRRR-MM-DD GG:MM | ”. W zapisie user to właściciel, agent to"
+        "zamknął, jest zamknięta. Otwórz (open) tylko sprawę, której nie ma w rejestrze pod żadnym"
+        "tytułem, ani otwartej, ani zamkniętej: krótki tytuł, w note ostatni ruch i od kiedy wisi, w at chwila w przyszłości,"
+        "w której warto wrócić. Zaktualizuj (update) otwartą, gdy rozmowa zmieniła jej stan albo"
+        "termin; zaległej, która nadal jest otwarta, daj nowy termin. Zamknij (close) otwartą tylko"
+        "wtedy, gdy z rozmowy jasno wynika, że jest załatwiona, zbyta albo odwołana: brak wzmianki"
+        "w ostatniej dobie niczego nie zamyka. Zamkniętych nie otwieraj ponownie, nawet gdy notatnik"
+        "nadal je wymienia. Gdy rejestr się zgadza, zwróć pustą tablicę."
+        "Nigdy nie przepisuj do rejestru haseł, kluczy ani tokenów."
+        "W zapisie user to właściciel, agent to"
         "Alfred, scheduled to pobudki i polecenia z harmonogramu, a report to raporty pracowników."
       ];
-      heading = "Otwarte sprawy z rozmowy, zebrane przez strażnika:";
+      heading = "Otwarte sprawy z rejestru:";
       # Luna listed answered questions and calendar entries as open matters; Sonnet keeps to
       # what is open, as well as Opus at half the price (alfred-evals guard replay).
       model = {
         provider = "openrouter";
         modelId = "anthropic/claude-sonnet-5.6";
       };
-      wake = "Pobudka od strażnika w otwartej sprawie:";
+      wake = "Pora wrócić do otwartej sprawy:";
     };
   };
 
@@ -966,7 +996,7 @@ let
       "wynikiem, kosztem i użytymi narzędziami. Twoje skille to zasady, które sam wyciągasz z pracy"
       "z właścicielem: dopisuj je i poprawiaj (skill_write), a nieaktualne zastępuj; z <jobs> ucz się,"
       "który model wybierać do jakiego celu i jak pisać briefy, żeby zadania się udawały. Możesz też"
-      "poprawić notatnik i ustawić pobudki. Właściciel tego nie czyta: zakończ odpowiedzią NO_REPLY."
+      "poprawić notatnik i rejestr spraw (matter_set, matter_close). Właściciel tego nie czyta: zakończ odpowiedzią NO_REPLY."
     ];
   };
 
@@ -982,6 +1012,23 @@ let
     const prompt = readFileSync("/run/secrets/prompt.md", "utf8") + "\n\n";
 
     ${builtins.readFile ./sources.ts}
+
+    // workspace-mcp notifies an event's guests unless told not to, and a call does not say
+    // whether the event it changes has any: only one that notifies nobody goes without asking.
+    // It takes argument names in camelCase too, so they are compared without case and "_".
+    const calendarReachesOthers = (args: Record<string, unknown>): boolean => {
+    	const given = (name: string): unknown[] =>
+    		Object.entries(args)
+    			.filter(([key]) => key.replaceAll("_", "").toLowerCase() === name)
+    			.map(([, value]) => value);
+    	const only = (name: string, wanted: string): boolean =>
+    		given(name).length > 0 && given(name).every((value) => value === wanted);
+    	if (given("attendees").some((value) => value !== undefined && value !== null && String(value) !== "")) return true;
+    	if (only("action", "create")) return false;
+    	// "This and following" copies the guests of the whole series.
+    	if (given("thisandfollowing").some((value) => value !== undefined && value !== false)) return true;
+    	return !(only("action", "update") && only("sendupdates", "none"));
+    };
 
     const luna = { provider: "openrouter", modelId: "openai/gpt-6-luna", thinkingLevel: "low" } as const;
 
@@ -1017,6 +1064,25 @@ let
             cal: { url: "https://mcp.cal.com/mcp", oauth: true },
     	},
     	mcp: {},
+    	// What reaches other people waits for the owner's tap in the chat, whoever calls it.
+    	approvals: {
+    		google: { manage_event: calendarReachesOthers },
+    		cal: {
+    			create_booking: true,
+    			reschedule_booking: true,
+    			cancel_booking: true,
+    			confirm_booking: true,
+    			add_booking_attendee: true,
+    		},
+    		twenty: { create_calendar_event: true },
+    		anytype: {
+    			"API-add-chat-message": true,
+    			"API-edit-chat-message": true,
+    			"API-delete-chat-message": true,
+    			"API-toggle-chat-reaction": true,
+    			"API-publish-chat-status": true,
+    		},
+    	},
     	// Every worker, the general subagent, connects to the servers itself.
     	worker: {
     		prompt: prompt + ${
@@ -1035,6 +1101,9 @@ let
     		mcp: ${builtins.toJSON (policy // lib.mapAttrs (_: remote: remote.tools) remotes)},
     		// A task gets Luna unless the dispatcher picks one of these for it.
     		model: luna,
+    		// Dollars at list prices: a task past its limit answers with what it has; past the
+    		// day's, every later task gets Luna.
+    		limits: { taskUsd: 3, dayUsd: 10 },
     		dispatcher: {
     			model: { provider: "openrouter", modelId: "anthropic/claude-opus-5.6", thinkingLevel: "high" },
     			prompt: ${builtins.toJSON dispatcherPrompt},
@@ -1191,8 +1260,8 @@ in
     };
     image = lib.mkOption {
       type = lib.types.strMatching "[^@]+@sha256:[0-9a-f]{64}";
-      # house-agents 35e70da (linux/amd64, linux/arm64)
-      default = "ghcr.io/kosciak9/house-agents@sha256:3963a863f702a2aeef6bde476d47925c533b5ef14f07fe8adf4008061807a849";
+      # house-agents edf1492 (linux/amd64, linux/arm64)
+      default = "ghcr.io/kosciak9/house-agents@sha256:ad544b9dbc0d6e0f47bccf65bb9d596152a9dc9d5466c0090abb1a453746fde8";
       description = "The house-agents image, pinned by digest.";
     };
     gotenbergImage = lib.mkOption {
