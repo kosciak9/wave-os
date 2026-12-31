@@ -29,6 +29,9 @@ let
     ];
     text = ''
       hyprctl dispatch 'hl.dsp.focus({ workspace = "7" })'
+      # Out of the way of the gamepad: a cursor over Heroic highlights what it
+      # points at. Hyprland clamps this to the bottom right corner.
+      hyprctl dispatch 'hl.dsp.cursor.move({ x = 9999, y = 9999 })'
       pgrep -f '^/app/bin/heroic/heroic' > /dev/null \
         || exec flatpak run com.heroicgameslauncher.hgl --fullscreen --console
     '';
