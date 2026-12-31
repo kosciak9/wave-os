@@ -211,6 +211,7 @@ in
     tmpfiles.rules = [
       "f /var/lib/wave-os/ssh/kosciak 0644 root root - -"
     ];
+    additionalUpstreamSystemUnits = [ "systemd-time-wait-sync.service" ];
     services = {
       # oomd must not take down the links it would otherwise save.
       sshd.serviceConfig.ManagedOOMPreference = "omit";
@@ -219,10 +220,16 @@ in
       sendspin = {
         description = "Music Assistant receiver";
         wantedBy = [ "multi-user.target" ];
-        wants = [ "network-online.target" ];
+        # The Pi has no clock of its own. If NTP sets the time while sendspin runs, the jump upsets
+        # its playback timing and it drops audio as late.
+        wants = [
+          "network-online.target"
+          "systemd-time-wait-sync.service"
+        ];
         after = [
           "network-online.target"
           "sound.target"
+          "time-sync.target"
         ];
         environment = {
           HOME = "/var/lib/sendspin";
