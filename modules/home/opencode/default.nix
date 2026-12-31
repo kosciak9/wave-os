@@ -34,15 +34,14 @@ let
   # The binary behind opencode's claude-agent provider; it reads no Claude Code settings or hooks.
   claude = gateway { } pkgs.claude-code "claude";
   # Muse Code, Meta's `muse`, pinned to the x86_64 Linux build and checksum the muse-stable channel
-  # (https://api.meta.ai/muse-code/channels/muse-stable) names; the Muse plugin must be a release
-  # its README pairs with this version ("tested pair": plugin 1.3.3 with Muse Code 1.4.28).
+  # (https://api.meta.ai/muse-code/channels/muse-stable) names. The Muse plugin's
+  # docs/compatibility.md lists the versions it supports (1.7.2: 1.4.14 and later in the 1.x line).
   muse = pkgs.fetchurl {
     name = "muse";
     url = "https://lookaside.facebook.com/lookaside/muse/download/?channel=muse&version=1.4.28-R10562.1&file=muse-x86-linux";
     hash = "sha256-6mlghc+Y+chC02PVi3Xvnb02KiCs7PLaxDMPHcEkrM8=";
     executable = true;
   };
-  musePlugin = pkgs.callPackage ../../../packages/opencode-plugin-muse.nix { };
   # The muse the Muse plugin starts (MUSE_BIN): every model request goes to CLIProxy with the
   # gateway key the launcher exports, so muse uses the Meta login there and needs no
   # `muse login`. The plugin hands muse a private settings.json (XDG_CONFIG_HOME); Muse sends its
@@ -134,7 +133,9 @@ in
           inherit providers;
           # Muse models (muse/) through Muse Code, the way Claude comes through Claude Code: opencode
           # runs the tools.
-          plugins = [ { package = "${musePlugin}/lib/node_modules/@jonathand34/opencode-plugin-muse"; } ];
+          plugins = [
+            { package = "${pkgs.opencode-plugin-muse}/lib/node_modules/@jonathand34/opencode-plugin-muse"; }
+          ];
           mcp.servers = mcpServers;
           # The server browser opens this machine's own addresses only under these names: previews
           # served through `wave dashboard` resolve here. opencode reads each experimental key from the

@@ -380,6 +380,24 @@
         "url": "ssh://git@github.com/Alergeek-Ventures/opencode"
       }
     },
+    "opencode-plugin-muse": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798752171,
+        "narHash": "sha256-FDglCmR38j6S+YI3A/A8X8hQHQSyBqxGXcv4wolTbn0=",
+        "ref": "alergeek",
+        "rev": "4f851544c24436f1fd8286f054301e3f92fd9b61",
+        "shallow": true,
+        "type": "git",
+        "url": "ssh://git@github.com/Alergeek-Ventures/opencode-plugin-muse"
+      },
+      "original": {
+        "ref": "alergeek",
+        "shallow": true,
+        "type": "git",
+        "url": "ssh://git@github.com/Alergeek-Ventures/opencode-plugin-muse"
+      }
+    },
     "root": {
       "inputs": {
         "claude-code": "claude-code",
@@ -395,6 +413,7 @@
         "nixpkgs": "nixpkgs_2",
         "nixpkgs-ahri": "nixpkgs-ahri",
         "opencode-av": "opencode-av",
+        "opencode-plugin-muse": "opencode-plugin-muse",
         "sops-nix": "sops-nix",
         "spotifast": "spotifast",
         "sqlit": "sqlit",

@@ -33,10 +33,14 @@
 
     nix-flatpak.url = "github:gmodena/nix-flatpak?ref=v0.8.0";
 
-    # Private, so fetched over SSH with the caller's key; Nix fetches it only for hosts that use it.
+    # Private, so fetched over SSH with the caller's key; Nix fetches them only for hosts that use them.
     opencode-av = {
       url = "git+ssh://git@github.com/Alergeek-Ventures/opencode?ref=ocfork/workspace-api&shallow=1";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+    opencode-plugin-muse = {
+      url = "git+ssh://git@github.com/Alergeek-Ventures/opencode-plugin-muse?ref=alergeek&shallow=1";
+      flake = false;
     };
 
     claude-code = {
@@ -132,6 +136,9 @@
           };
           opencode = final.callPackage ./packages/opencode-darwin.nix { };
           opencode-av = inputs.opencode-av.packages.${final.stdenv.hostPlatform.system}.opencode;
+          opencode-plugin-muse = final.callPackage ./packages/opencode-plugin-muse.nix {
+            src = inputs.opencode-plugin-muse;
+          };
           # The fork's nix/hashes.json lags its desktop Cargo.lock: it names an older rune revision,
           # so this hash came from nix-prefetch-git. Drop the override once the fork lists it.
           opencode-av-desktop =

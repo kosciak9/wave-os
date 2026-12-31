@@ -1,21 +1,15 @@
 {
+  lib,
   buildNpmPackage,
-  fetchFromGitHub,
+  src,
 }:
 
-# Muse Code for opencode. The patch starts `muse serve` with a Location's first Muse session
-# instead of with every Location, and closes it after 10 minutes without use: idle hosts kept
-# polling Muse's session index, and nine of them held 2.9 of zilean's 4 cores. AV coordinators carry the same patch (av.coordinator in AV's
-# infrastructure repository). To move to a new release, rebase the patch onto its tag.
-buildNpmPackage (finalAttrs: {
+# Muse Code for opencode, from AV's fork of jondlorenzo/opencode-plugin-muse. The fork follows up
+# messages sent while a Muse turn ends, which upstream loses or answers in a turn nobody follows.
+# `nix flake update opencode-plugin-muse` takes a newer commit.
+buildNpmPackage {
   pname = "opencode-plugin-muse";
-  version = "1.3.3";
-  src = fetchFromGitHub {
-    owner = "jondlorenzo";
-    repo = "opencode-plugin-muse";
-    tag = "v${finalAttrs.version}";
-    hash = "sha256-++Eg3dgE1Lkw6rtscmKOpLcivXiEl+QEta2y7AS+NGU=";
-  };
-  patches = [ ./opencode-plugin-muse-lazy-start.patch ];
-  npmDepsHash = "sha256-QN12yDnBuVRb7lV5bb5ZQwsbt48MRPvHnzdc9ERQUoE=";
-})
+  inherit (lib.importJSON "${src}/package.json") version;
+  inherit src;
+  npmDepsHash = "sha256-1/g3BYdG83YhVVW9qzEQ3Y1XW3i3ZMi97lERNTVyfB4=";
+}
