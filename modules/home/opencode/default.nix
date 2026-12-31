@@ -194,8 +194,11 @@ in
             # only: the wildcards skip it).
             # The variable wins over a repository's own `experimental` settings.
             "OPENCODE_FLAGS=artifacts,full_codemode,codemode_agents,sqlite_fts,browser_server_host,browser_agent_cursor,browser_comment_capture,todo,standing_questions"
-            # The server browser's Chromium; without it browser_server_host stays off.
-            "OPENCODE_BROWSER_EXECUTABLE=${pkgs.playwright-driver.components.chromium-headless-shell}/chrome-headless-shell-linux64/chrome-headless-shell"
+            # The server browser's Chromium; without it browser_server_host stays off. Pages may open popups,
+            # which become tabs. Not playwright-driver's: that one lags behind security releases.
+            "OPENCODE_BROWSER_EXECUTABLE=${
+              lib.getExe (pkgs.chromium.override { commandLineArgs = "--disable-popup-blocking"; })
+            }"
           ];
           WorkingDirectory = config.home.homeDirectory;
           # `serve --service` exits 0 while another registered service holds the port (such as one a CLI

@@ -16,9 +16,14 @@
     hostInstructions = [ "ui-previews" ];
 
     # Window sizes, color schemes, videos and PDFs of local pages, which camofox and opencode's
-    # server browser lack. Outputs stay out of the repositories.
+    # server browser lack. Outputs stay out of the repositories. It runs as the user, so Chromium
+    # isolates its pages (Playwright turns that off by default) and comes from nixpkgs' own package:
+    # playwright-driver's lags behind security releases.
     mcpServers.playwright = [
       (lib.getExe pkgs.playwright-mcp)
+      "--sandbox"
+      "--executable-path"
+      (lib.getExe pkgs.chromium)
       "--headless"
       "--caps"
       "devtools,pdf"
