@@ -116,9 +116,21 @@ in
           after = [ "network-online.target" ];
           # The service activates this host itself; a restart would cut the switch short.
           restartIfChanged = false;
-          # Nix fetches the private flake input opencode-av over SSH, with a read-only deploy key
-          # made on this host (ssh-keygen -f ~/.ssh/github-read) and registered on that repository.
-          environment.GIT_SSH_COMMAND = "ssh -i ${config.users.users.kosciak.home}/.ssh/github-read -o IdentitiesOnly=yes";
+          # Nix fetches the private flake inputs over SSH, with read-only deploy keys made on this
+          # host (ssh-keygen -f ~/.ssh/<key>). GitHub takes a deploy key for one repository only and
+          # stops at the first key it knows, so the key follows from the repository.
+          environment = {
+            GIT_SSH_COMMAND = toString (
+              pkgs.writeShellScript "git-ssh-read" ''
+                case "$*" in
+                  *Alergeek-Ventures/opencode-plugin-muse*) key=github-read-muse ;;
+                  *) key=github-read ;;
+                esac
+                exec ssh -i "${config.users.users.kosciak.home}/.ssh/$key" -o IdentitiesOnly=yes "$@"
+              ''
+            );
+            GIT_SSH_VARIANT = "ssh";
+          };
           serviceConfig = {
             Type = "oneshot";
             User = "kosciak";

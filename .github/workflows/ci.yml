@@ -49,14 +49,26 @@ jobs:
           installCommand: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#cachix
       - name: Install devenv
         run: nix profile add github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6#devenv
-      # jayce and zilean use the private opencode-av input; a read-only deploy key on that repository fetches it.
-      - name: Load the opencode-av deploy key
+      # jayce and zilean use private flake inputs, each fetched with a read-only deploy key on its repository.
+      # GitHub stops at the first key it knows, so the key follows from the repository.
+      - name: Load the deploy keys of the private inputs
         if: matrix.target == 'jayce' || matrix.target == 'zilean'
         env:
-          DEPLOY_KEY: ${{ secrets.OPENCODE_AV_DEPLOY_KEY }}
+          OPENCODE_KEY: ${{ secrets.OPENCODE_AV_DEPLOY_KEY }}
+          MUSE_KEY: ${{ secrets.OPENCODE_PLUGIN_MUSE_DEPLOY_KEY }}
         run: |
           install -d -m 700 ~/.ssh
-          (umask 077 && printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/id_ed25519)
+          (umask 077 && printf '%s\n' "$OPENCODE_KEY" > ~/.ssh/opencode && printf '%s\n' "$MUSE_KEY" > ~/.ssh/muse)
+          cat > ~/.ssh/git-ssh <<'EOF'
+          #!/bin/sh
+          case "$*" in
+            *Alergeek-Ventures/opencode-plugin-muse*) key=muse ;;
+            *) key=opencode ;;
+          esac
+          exec ssh -i "$HOME/.ssh/$key" -o IdentitiesOnly=yes "$@"
+          EOF
+          chmod 700 ~/.ssh/git-ssh
+          printf '%s\n' "GIT_SSH_COMMAND=$HOME/.ssh/git-ssh" GIT_SSH_VARIANT=ssh >> "$GITHUB_ENV"
           curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' >> ~/.ssh/known_hosts
       - name: Run nix-eval
         run: devenv shell -- nix-eval ${{ matrix.target }}
