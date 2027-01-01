@@ -148,8 +148,8 @@
                   (builtins.fromJSON (builtins.readFile "${inputs.opencode-av}/nix/hashes.json")).desktop
                   {
                     cargoGit = {
-                      "https://github.com/anomalyco/rune#591bc516d500b169855c176a50eab40f38c11dec" =
-                        "sha256-uohehumJeJS1fUV3nCdQYwJjmxa/8ZgfVw/RaGyNfJ0=";
+                      "https://github.com/anomalyco/rune#68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd" =
+                        "sha256-LN/6z4qsPSpf8ljeZ6Xyad016c3EsadFtRdea+rpBW0=";
                     };
                   };
             }).overrideAttrs
@@ -159,12 +159,20 @@
                 env = old.env // {
                   OPENCODE_RUNE_SERVICE_FILE = "service.json";
                 };
-                # The app embeds only English and reads other languages from files that the fork's Nix
-                # package does not install. Polish is the only one wanted here. Its build script means to
-                # write them to release/i18n, but Cargo's OUT_DIR is one level deeper than it expects.
-                postInstall = old.postInstall + ''
-                  install -Dm644 -t "$out/share/opencode-desktop/i18n" target/*/release/build/i18n/pl.{txt,spans}
-                '';
+                # nixpkgs makes every Rust build look for a system AWS-LC; the desktop uses the copy
+                # bundled with its aws-lc-sys crate, as upstream's releases do.
+                preBuild = ''
+                  unset AWS_LC_SYS_USE_SYSTEM
+                ''
+                + old.preBuild;
+                # The fork installs the translations from release/i18n, where its build script means to
+                # write them, but Cargo's OUT_DIR is one level deeper than that script expects.
+                postInstall = ''
+                  for release in target/*/release; do
+                    ln -s build/i18n "$release/i18n"
+                  done
+                ''
+                + old.postInstall;
               });
           opencode-rescue = final.callPackage ./packages/opencode-rescue.nix { };
           kanagawa-gtk-theme = final.callPackage ./packages/kanagawa-gtk-theme.nix { };
