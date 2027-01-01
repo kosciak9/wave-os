@@ -293,6 +293,8 @@ in
         # A connecting client turns `wave stream` on. The mode ends by itself
         # once no client is left, so there is nothing to undo here.
         global_prep_cmd = builtins.toJSON [ { do = lib.getExe streamConnect; } ];
+        # The control center already shows and switches the stream mode.
+        system_tray = false;
       };
       applications.apps = [
         {
