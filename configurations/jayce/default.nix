@@ -313,6 +313,9 @@ in
       HibernateDelaySec = "1h";
       HibernateOnACPower = false;
     };
+    # GDM's greeter reaches graphical-session.target too, and its Sunshine would
+    # still hold the ports when the one of the logged-in user starts.
+    user.services.sunshine.unitConfig.ConditionUser = "kosciak";
     services = {
       # Keep hibernation storage out of root snapshots; prepare this subvolume
       # before activation, rather than silently creating a normal directory.
