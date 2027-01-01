@@ -139,40 +139,14 @@
           opencode-plugin-muse = final.callPackage ./packages/opencode-plugin-muse.nix {
             src = inputs.opencode-plugin-muse;
           };
-          # The fork's nix/hashes.json lags its desktop Cargo.lock: it names an older rune revision,
-          # so this hash came from nix-prefetch-git. Drop the override once the fork lists it.
           opencode-av-desktop =
-            (inputs.opencode-av.packages.${final.stdenv.hostPlatform.system}.opencode-desktop.override {
-              desktopHashes =
-                final.lib.recursiveUpdate
-                  (builtins.fromJSON (builtins.readFile "${inputs.opencode-av}/nix/hashes.json")).desktop
-                  {
-                    cargoGit = {
-                      "https://github.com/anomalyco/rune#68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd" =
-                        "sha256-LN/6z4qsPSpf8ljeZ6Xyad016c3EsadFtRdea+rpBW0=";
-                    };
-                  };
-            }).overrideAttrs
+            inputs.opencode-av.packages.${final.stdenv.hostPlatform.system}.opencode-desktop.overrideAttrs
               (old: {
                 # The fork builds the desktop to find service-prod.json, but its Nix CLI (channel
                 # latest) registers the user service in service.json.
                 env = old.env // {
                   OPENCODE_RUNE_SERVICE_FILE = "service.json";
                 };
-                # nixpkgs makes every Rust build look for a system AWS-LC; the desktop uses the copy
-                # bundled with its aws-lc-sys crate, as upstream's releases do.
-                preBuild = ''
-                  unset AWS_LC_SYS_USE_SYSTEM
-                ''
-                + old.preBuild;
-                # The fork installs the translations from release/i18n, where its build script means to
-                # write them, but Cargo's OUT_DIR is one level deeper than that script expects.
-                postInstall = ''
-                  for release in target/*/release; do
-                    ln -s build/i18n "$release/i18n"
-                  done
-                ''
-                + old.postInstall;
               });
           opencode-rescue = final.callPackage ./packages/opencode-rescue.nix { };
           kanagawa-gtk-theme = final.callPackage ./packages/kanagawa-gtk-theme.nix { };
