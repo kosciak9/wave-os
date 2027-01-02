@@ -383,10 +383,10 @@
     "opencode-plugin-muse": {
       "flake": false,
       "locked": {
-        "lastModified": 1798752171,
-        "narHash": "sha256-FDglCmR38j6S+YI3A/A8X8hQHQSyBqxGXcv4wolTbn0=",
+        "lastModified": 1798888602,
+        "narHash": "sha256-pOWCeP4jtGFUNM3H340fhpwb1FFIt7g8/bWlXnFrlLM=",
         "ref": "alergeek",
-        "rev": "4f851544c24436f1fd8286f054301e3f92fd9b61",
+        "rev": "d9eba1035888babb7c024e63342d306e9a13c9a1",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/Alergeek-Ventures/opencode-plugin-muse"
