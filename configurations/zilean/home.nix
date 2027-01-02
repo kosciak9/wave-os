@@ -72,6 +72,7 @@ in
       opencode = {
         package = pkgs.opencode-av;
         server.enable = true;
+        commandScope.enable = true;
       };
     };
   };
