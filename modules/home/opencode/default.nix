@@ -31,6 +31,23 @@ let
     };
   };
   cfg = config.programs.agents.opencode;
+  # Shell wrapper named "zsh" (the fork then passes "+o nomatch -c" and reports zsh). Every -c
+  # command runs in its own systemd-run scope in agent-commands.slice, with arguments unchanged;
+  # SHELL inside points at the real zsh so nested shells do not nest scopes. Without -c (PTY, login)
+  # the real zsh runs directly. If systemd-run cannot create the scope the command is refused.
+  # systemd-run needs XDG_RUNTIME_DIR to reach the user manager; the command's environment may
+  # come from a client without it, so default it to /run/user/$UID and keep an existing value.
+  agentShell = pkgs.writeShellScriptBin "zsh" ''
+    real_shell=${lib.getExe pkgs.zsh}
+    export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$UID}"
+    for arg in "$@"; do
+      if [ "$arg" = "-c" ]; then
+        SHELL=$real_shell exec ${pkgs.systemd}/bin/systemd-run --user --scope --quiet --collect --expand-environment=no --description='OpenCode shell command' \
+          -p Slice=agent-commands.slice -p TimeoutStopSec=10s -- "$real_shell" "$@"
+      fi
+    done
+    SHELL=$real_shell exec "$real_shell" "$@"
+  '';
   # The binary behind opencode's claude-agent provider; it reads no Claude Code settings or hooks.
   claude = gateway { } pkgs.claude-code "claude";
   # Muse Code, Meta's `muse`, pinned to the x86_64 Linux build and checksum the muse-stable channel
@@ -115,6 +132,9 @@ in
     # The CLI and the desktop find the server through its registration in ~/.local/state/opencode; a
     # client of another version replaces it, so the unit runs the same build as the `opencode` command.
     server.enable = lib.mkEnableOption "the local opencode server (`opencode serve --service`) as a user service";
+    # Run every agent shell command in its own scope inside the memory-capped agent-commands.slice
+    # (see agentShell above), instead of in the server service's cgroup.
+    commandScope.enable = lib.mkEnableOption "agent shell commands in memory-capped systemd-run scopes";
   };
 
   config = {
@@ -170,9 +190,31 @@ in
         source = ./plugins/limit-wake.ts;
         force = true;
       };
+      # NixOS's enableUserSlices drop-in sets ManagedOOMMemoryPressureLimit=80% for every user slice
+      # in overrides.conf; the same file name here replaces that drop-in instead of merging with it. The
+      # threshold and duration are lower than /user.slice's (60%, 30s), where oomd may pick the server.
+      "systemd/user/agent-commands.slice.d/overrides.conf" = lib.mkIf cfg.commandScope.enable {
+        text = ''
+          [Slice]
+          ManagedOOMMemoryPressure=kill
+          ManagedOOMMemoryPressureLimit=50%
+          ManagedOOMMemoryPressureDurationSec=20s
+        '';
+      };
     };
 
     systemd.user = lib.mkIf cfg.server.enable {
+      slices = lib.mkIf cfg.commandScope.enable {
+        agent-commands = {
+          Unit.Description = "opencode agent shell commands";
+          Slice = {
+            MemoryHigh = "8G";
+            MemoryMax = "10G";
+            MemorySwapMax = "4G";
+            # The oomd settings are in the overrides.conf drop-in above; set here, they would be overridden.
+          };
+        };
+      };
       services.opencode = {
         Unit = {
           Description = "opencode server";
@@ -200,13 +242,18 @@ in
             "OPENCODE_BROWSER_EXECUTABLE=${
               lib.getExe (pkgs.chromium.override { commandLineArgs = "--disable-popup-blocking"; })
             }"
-          ];
+          ]
+          ++ lib.optional cfg.commandScope.enable "SHELL=${lib.getExe agentShell}";
           WorkingDirectory = config.home.homeDirectory;
           # `serve --service` exits 0 while another registered service holds the port (such as one a CLI
           # started while this unit restarted); restarting anyway takes over once that one ends. The
           # gateway key is read at start: after rotating it, restart the unit.
           Restart = "always";
           RestartSec = 10;
+          # Command scopes live in agent-commands.slice, outside this cgroup, so KillMode cannot
+          # reach them; stop the slice with the service (also after a failure). The "-" keeps an
+          # absent or already-stopped slice from failing the service.
+          ExecStopPost = lib.mkIf cfg.commandScope.enable "-${pkgs.systemd}/bin/systemctl --user stop agent-commands.slice";
           KillMode = "mixed";
           TimeoutStopSec = 30;
           UMask = "0077";
